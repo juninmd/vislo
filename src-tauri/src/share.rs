@@ -3,7 +3,7 @@
 #[cfg(windows)]
 mod imp {
     use std::path::Path;
-    use std::sync::{Mutex, Once};
+    use std::sync::Mutex;
     use windows::core::{factory, Interface, HSTRING};
     use windows::ApplicationModel::DataTransfer::{DataRequestedEventArgs, DataTransferManager};
     use windows::Foundation::TypedEventHandler;
@@ -20,7 +20,7 @@ mod imp {
     pub struct Pending(StorageFile, HSTRING);
     // SAFETY: StorageFile is an agile WinRT class, and HSTRING is an immutable reference-counted string.
     unsafe impl Send for Pending {}
-    static HOOKED: Once = Once::new();
+    static HOOKED: Mutex<bool> = Mutex::new(false);
 
     /// Resolves the file for the sheet. Blocks, so it must not run on the UI thread.
     pub fn open(path: &Path) -> Result<Pending, String> {
@@ -42,8 +42,9 @@ mod imp {
         let manager: DataTransferManager = unsafe { interop.GetForWindow(hwnd) }.map_err(fail)?;
         *PENDING.lock().unwrap_or_else(|e| e.into_inner()) = Some(item);
         // One handler per process: the manager of a window is shared, so adding one per share would fire them all.
-        let mut hook = Ok(());
-        HOOKED.call_once(|| {
+        // Marked only once attached: a failed attempt is retried, or every later share would open empty.
+        let mut hooked = HOOKED.lock().unwrap_or_else(|e| e.into_inner());
+        if !*hooked {
             let handler = TypedEventHandler::<DataTransferManager, DataRequestedEventArgs>::new(|_, args| {
                 let Some(args) = args.as_ref() else { return Ok(()) };
                 let Some(Pending(file, name)) = PENDING.lock().unwrap_or_else(|e| e.into_inner()).take() else {
@@ -57,9 +58,10 @@ mod imp {
                 data.SetStorageItems(&items, true)?;
                 Ok(())
             });
-            hook = manager.DataRequested(&handler).map(|_| ()).map_err(fail);
-        });
-        hook?;
+            manager.DataRequested(&handler).map_err(fail)?;
+            *hooked = true;
+        }
+        drop(hooked);
         // SAFETY: as above.
         unsafe { interop.ShowShareUIForWindow(hwnd) }.map_err(fail)
     }
