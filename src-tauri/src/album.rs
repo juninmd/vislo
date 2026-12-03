@@ -10,8 +10,8 @@ pub struct Album {
     pub dir: String,
     pub files: Vec<String>,
     pub index: usize,
-    /// Folder modification stamp in ns, as text (JSON numbers cannot hold it exactly); `None` when
-    /// the platform gives none, which makes every sync check relist in full.
+    /// Folder modification stamp in ns plus the opened file's own stamp, as text (JSON numbers cannot
+    /// hold it exactly); `None` when the platform gives none, which makes every sync check relist in full.
     pub stamp: Option<String>,
     /// Upright pixel size of the opened file when cheap to know (sizes the window up front).
     pub size: Option<(u32, u32)>,
@@ -173,7 +173,7 @@ fn resolve(path: &Path) -> Result<PathBuf, OpenError> {
 }
 
 /// Modification time of a folder. Adding, removing or renaming an entry moves it; overwriting a
-/// file in place does not, which the re-list does not need either.
+/// file in place does not (see `sync_stamp`).
 fn dir_stamp(dir: &Path) -> Option<String> {
     let modified = std::fs::metadata(dir).ok()?.modified().ok()?;
     let since_epoch = modified.duration_since(std::time::UNIX_EPOCH).ok()?;
@@ -185,11 +185,20 @@ pub fn open(path: &Path) -> Result<Album, OpenError> {
     build(&resolve(path)?, true)
 }
 
+/// What a sync check compares: the folder's stamp catches added, removed and renamed entries, and
+/// the file's own stamp catches the picture on screen being overwritten in place, which leaves the
+/// folder's stamp as it was.
+fn sync_stamp(file: &Path) -> Option<String> {
+    let dir = dir_stamp(file.parent()?)?;
+    let own = std::fs::metadata(file).ok()?;
+    Some(format!("{dir}/{}", stamp(&own)))
+}
+
 /// Sync check for a folder already on screen: `None` while its stamp still equals `stamp`, otherwise
 /// the fresh listing. A missing stamp, on either side, always relists.
 pub fn list_changed(path: &Path, stamp: Option<&str>) -> Result<Option<Album>, OpenError> {
     let file = resolve(path)?;
-    if stamp.is_some() && file.parent().and_then(dir_stamp).as_deref() == stamp {
+    if stamp.is_some() && sync_stamp(&file).as_deref() == stamp {
         return Ok(None);
     }
     build(&file, false).map(Some)
@@ -204,7 +213,7 @@ fn build(file: &Path, with_size: bool) -> Result<Album, OpenError> {
         })?
         .to_path_buf();
     // Read before listing: a change made during the listing then shows up as a stamp mismatch.
-    let folder_stamp = dir_stamp(&dir);
+    let folder_stamp = sync_stamp(file);
     let mut files: Vec<(PathBuf, String)> = std::fs::read_dir(&dir)
         .map_err(|e| OpenError {
             kind: OpenErrorKind::Io,
@@ -484,6 +493,18 @@ mod tests {
         std::fs::write(d.join("a.txt"), b"x").unwrap();
         assert!(open(&d.join("a.txt")).is_err());
         assert!(open(&d.join("missing.jpg")).is_err());
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn overwriting_the_picture_on_screen_in_place_is_noticed() {
+        let d = temp_dir("rewrite");
+        std::fs::write(d.join("a.jpg"), b"x").unwrap();
+        let shown = d.join("a.jpg");
+        let stamp = open(&shown).unwrap().stamp.expect("stamp");
+        std::fs::write(&shown, b"xyz").unwrap(); // same name: the folder's own time may not move
+        let fresh = list_changed(&shown, Some(&stamp)).unwrap().expect("the rewrite must relist");
+        assert_ne!(fresh.stamp.as_deref(), Some(stamp.as_str()));
         let _ = std::fs::remove_dir_all(&d);
     }
 

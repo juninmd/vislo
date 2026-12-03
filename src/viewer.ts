@@ -6,6 +6,7 @@ import { type Command, Commands } from "./commands";
 import { ContextMenu } from "./context-menu";
 import * as chrome from "./chrome";
 import { Filmstrip } from "./filmstrip";
+import { relocate } from "./folder-sync";
 import { Gallery } from "./gallery";
 import { isJpeg, isNative, isStill, isVector } from "./formats";
 import { HoverPreview } from "./hover";
@@ -121,11 +122,21 @@ export class Viewer implements Controller {
     await this.show(album.index, 1, this.firstShow ? { kind: "none" } : { kind: "slide" });
   }
 
-  /** Re-lists the folder under the picture on screen (files added or removed elsewhere). */
+  /**
+   * Re-lists the folder under the picture on screen (files added or removed elsewhere). The listing
+   * was asked for before any navigation made while it ran, so positions are found again by path.
+   */
   refresh(album: Album): void {
-    this.adopt(album);
-    this.updateHud(album, album.index);
-    this.warm(album.index);
+    const { index, wanted } = relocate(this.album?.files ?? [], album, this.index, this.target);
+    if (this.target !== this.index) this.seq++; // a decode in flight holds a position in the old list
+    this.adopt({ ...album, index });
+    if (wanted >= 0) {
+      this.target = wanted;
+      void this.show(wanted, wanted > index ? 1 : -1, { kind: "slide" });
+      return;
+    }
+    this.updateHud(this.album!, index);
+    this.warm(index);
   }
 
   /** Called when the window is hidden to the tray: drop the pictures, reveal afresh on the next open. */
