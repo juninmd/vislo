@@ -111,7 +111,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0 # the version commit is rebased onto main and pushed with its tag
+          fetch-depth: 0 # the version commit is pushed to main with its tag
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
@@ -138,11 +138,13 @@ jobs:
           git commit -m "chore(release): v${V} [skip ci]"
           TARGET="$GITHUB_SHA"
           git fetch origin main
-          if git rebase origin/main && git tag -a "v${V}" -m "Vislo v${V}" && git push --atomic origin HEAD:main "v${V}"; then
+          # never tag commits that are not in the binaries: if main moved during the build, the
+          # newer commits must stay outside this tag so the next run releases them
+          if [ "$(git rev-parse origin/main)" = "$GITHUB_SHA" ] && git tag -a "v${V}" -m "Vislo v${V}" && git push --atomic origin HEAD:main "v${V}"; then
             TARGET="$(git rev-parse HEAD)"
           else
-            echo "::warning::could not push the version commit to main (protected branch?); tagging the built commit instead"
-            git rebase --abort 2>/dev/null || true
+            echo "::warning::could not push the version commit to main (main moved or is protected); tagging the built commit instead"
+            git tag -d "v${V}" 2>/dev/null || true
           fi
           gh release create "v${V}" out/* \
             --target "$TARGET" \

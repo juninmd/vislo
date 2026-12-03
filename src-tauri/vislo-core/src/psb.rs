@@ -66,6 +66,11 @@ pub fn decode(path: &Path, max_pixels: u64) -> Result<DynamicImage, String> {
     let (w, h) = (w as usize, h as usize);
     let row = w * depth / 8;
     let used = colour + usize::from(has_alpha && channels > colour);
+    // RLE lets a tiny file claim the full pixel limit: the planes plus the canvas must fit the budget
+    let need = (used * row * h) as u64 + (w * h * 4) as u64;
+    if need > crate::decode::MAX_ALLOC {
+        return Err(crate::decode::TOO_LARGE.to_string());
+    }
     let mut planes: Vec<Vec<u8>> = Vec::new();
     let counts = at;
     if compression == 1 {

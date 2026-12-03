@@ -145,7 +145,7 @@ pub fn decode(path: &Path, max_pixels: u64) -> Result<DynamicImage, String> {
     }
     let value = |i: usize| -> f64 {
         let v = if depth == 1 {
-            f64::from(data[i])
+            if m.signed { f64::from(data[i] as i8) } else { f64::from(data[i]) }
         } else if depth == 4 {
             let b = [data[i * 4], data[i * 4 + 1], data[i * 4 + 2], data[i * 4 + 3]];
             if m.signed { f64::from(i32::from_le_bytes(b)) } else { f64::from(u32::from_le_bytes(b)) }

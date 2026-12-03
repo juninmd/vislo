@@ -42,7 +42,7 @@ export function bump(version, kind) {
 }
 
 /** Commits made by the release job itself, which must never trigger another release. */
-export const isReleaseCommit = (message) => /^chore\(release\): /.test(message);
+export const isReleaseCommit = (message) => /^chore\(release\): v\d+\.\d+\.\d+ \[skip ci\]$/.test(message.split("\n")[0].trim());
 
 const SECTIONS = [
   ["breaking", "Breaking changes"],

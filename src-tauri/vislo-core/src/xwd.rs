@@ -40,7 +40,8 @@ pub fn decode(path: &Path, max_pixels: u64) -> Result<DynamicImage, String> {
             return 0;
         }
         let max = (1u64 << mask.count_ones()) - 1;
-        (u64::from((v & mask) >> mask.trailing_zeros()) * 255 / max) as u8
+        // a mask with gaps yields values above `max`: clamped, or the cast to u8 would wrap
+        (u64::from((v & mask) >> mask.trailing_zeros()).min(max) * 255 / max) as u8
     };
     let step = (bpp / 8) as usize;
     let mut img = RgbImage::new(w, h);
@@ -140,5 +141,12 @@ mod tests {
         let ok = file(true, 4, 4, 32, true, [0xff0000, 0xff00, 0xff], &[], &[0; 16]);
         assert!(run(&ok[..110], 100).is_err(), "pixel data cut short");
         assert_eq!(run(&file(true, 60_000, 60_000, 32, true, [0; 3], &[], &[]), 1_000).unwrap_err(), crate::decode::TOO_LARGE);
+    }
+
+    #[test]
+    fn a_mask_with_gaps_saturates_instead_of_wrapping() {
+        let data = 0x00ff_00ffu32.to_le_bytes();
+        let img = run(&file(false, 1, 1, 32, false, [0x00ff_00ff, 0x0000_ff00, 0x0000_00ff], &[], &data), 100).unwrap();
+        assert_eq!(img.to_rgb8().get_pixel(0, 0)[0], 255);
     }
 }

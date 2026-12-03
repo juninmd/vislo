@@ -30,7 +30,8 @@ fn header(f: &[u8], at: usize) -> Result<(Hdu, usize), String> {
     let is_end = |i: usize| f.get(i..i + 80).is_some_and(|c| c.starts_with(b"END") && c[3..].iter().all(|b| *b == b' '));
     let end = (at..f.len()).step_by(80).find(|&i| is_end(i)).ok_or_else(bad)?;
     let cards = &f[at..end];
-    let num = |k: &str| card(cards, k).and_then(|v| v.parse::<f64>().ok());
+    // FITS allows Fortran's `D` exponent (`32768.0D0`), which Rust's parser does not read
+    let num = |k: &str| card(cards, k).and_then(|v| v.replace(['D', 'd'], "E").parse::<f64>().ok());
     let bitpix = num("BITPIX").ok_or_else(bad)? as i32;
     let naxis = num("NAXIS").ok_or_else(bad)? as usize;
     if naxis > 8 || !matches!(bitpix, 8 | 16 | 32 | -32 | -64) {
@@ -188,5 +189,14 @@ mod tests {
         let full = file(16, 4, 4, vec![0; 32]);
         assert!(run(&full[..BLOCK + 8], 100).is_err(), "header promises 32 bytes of data, 8 are left");
         assert_eq!(run(&file(8, 50_000, 50_000, vec![]), 1_000_000).unwrap_err(), crate::decode::TOO_LARGE);
+    }
+
+    #[test]
+    fn fortran_d_exponents_are_read() {
+        let mut f = pad(&["SIMPLE  =                    T".into(), "BITPIX  =                   16".into(), "NAXIS   =                    2".into(), "NAXIS1  =                    2".into(), "NAXIS2  =                    1".into(), "BSCALE  =              -1.0D0".into()]);
+        f.extend([0x00u8, 0x00, 0x03, 0xE8]); // 0 and 1000; the negative scale turns the order round
+        f.resize(f.len().div_ceil(BLOCK) * BLOCK, 0);
+        let img = run(&f, 100).unwrap().to_luma8();
+        assert!(img.get_pixel(0, 0)[0] > img.get_pixel(1, 0)[0]);
     }
 }

@@ -3,6 +3,8 @@
 
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
+use std::io::Write;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -119,20 +121,38 @@ fn lenient(value: serde_json::Value) -> Option<Settings> {
 /// A missing file falls back to defaults. Valid fields of a partly bad file are kept; a file
 /// that is not a JSON object at all is copied to `<name>.bak` (once) before defaults take over.
 pub fn load(path: &Path) -> Settings {
-    let Ok(bytes) = std::fs::read(path) else {
-        return Settings::default();
+    read(path).0
+}
+
+/// `load`, plus whether the file exists but could not be read (locked, access denied): saving over
+/// it then would replace every setting the user made with defaults.
+fn read(path: &Path) -> (Settings, bool) {
+    let bytes = match std::fs::read(path) {
+        Ok(bytes) => bytes,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return (Settings::default(), false),
+        Err(e) => {
+            eprintln!("vislo: cannot read settings: {e}");
+            return (Settings::default(), true);
+        }
     };
-    let parsed = serde_json::from_slice(&bytes).ok().and_then(lenient);
-    parsed
+    // editors that save UTF-8 with a byte order mark still produce a valid file
+    let json = bytes.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(&bytes);
+    let parsed = serde_json::from_slice(json).ok().and_then(lenient);
+    let settings = parsed
         .unwrap_or_else(|| {
             eprintln!("vislo: ignoring unreadable settings");
-            let bak = path.with_extension("json.bak");
+            let bak = backup_path(path);
             if !bak.exists() {
                 let _ = std::fs::copy(path, bak);
             }
             Settings::default()
         })
-        .normalised()
+        .normalised();
+    (settings, false)
+}
+
+fn backup_path(path: &Path) -> PathBuf {
+    path.with_extension("json.bak")
 }
 
 pub fn save(path: &Path, settings: &Settings) -> Result<(), String> {
@@ -141,19 +161,26 @@ pub fn save(path: &Path, settings: &Settings) -> Result<(), String> {
     }
     let json = serde_json::to_vec_pretty(settings).map_err(|e| e.to_string())?;
     let tmp = path.with_extension("json.tmp");
-    std::fs::write(&tmp, json).map_err(|e| e.to_string())?;
+    let mut file = std::fs::File::create(&tmp).map_err(|e| e.to_string())?;
+    // flushed before the rename, so a power cut cannot leave an empty settings file behind
+    file.write_all(&json)
+        .and_then(|()| file.sync_all())
+        .map_err(|e| e.to_string())?;
+    drop(file);
     std::fs::rename(&tmp, path).map_err(|e| e.to_string())
 }
 
 pub struct Store {
     path: PathBuf,
     current: Mutex<Settings>,
+    /// The file existed but could not be read at start-up: it is backed up before the first save.
+    unread: AtomicBool,
 }
 
 impl Store {
     pub fn open(path: PathBuf) -> Self {
-        let current = Mutex::new(load(&path));
-        Store { path, current }
+        let (settings, unread) = read(&path);
+        Store { path, current: Mutex::new(settings), unread: AtomicBool::new(unread) }
     }
 
     pub fn get(&self) -> Settings {
@@ -165,6 +192,16 @@ impl Store {
 
     pub fn set(&self, next: Settings) -> Result<Settings, String> {
         let next = next.normalised();
+        if self.unread.load(Ordering::SeqCst) {
+            // its own name, so the backup of an earlier corrupt file is kept too
+            match std::fs::copy(&self.path, self.path.with_extension("json.unread.bak")) {
+                Err(e) if e.kind() != std::io::ErrorKind::NotFound => {
+                    return Err(format!("the settings file could not be read, so it is left untouched: {e}"));
+                }
+                _ => {} // copied, or gone meanwhile: nothing left to protect
+            }
+            self.unread.store(false, Ordering::SeqCst);
+        }
         save(&self.path, &next)?;
         *self.current.lock().unwrap_or_else(|e| e.into_inner()) = next.clone();
         Ok(next)
@@ -343,6 +380,27 @@ mod tests {
         std::fs::write(&f, b"").unwrap();
         load(&f);
         assert_eq!(std::fs::read(&bak).unwrap(), b"{\"keep_ready\":tru");
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn a_byte_order_mark_does_not_reset_the_settings() {
+        let dir = temp("bom");
+        let f = dir.join("s.json");
+        std::fs::write(&f, b"\xEF\xBB\xBF{\"slideshow_display_ms\":9000}").unwrap();
+        assert_eq!(load(&f).slideshow_display_ms, 9000);
+        assert!(!dir.join("s.json.bak").exists());
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn a_file_that_cannot_be_read_is_never_saved_over_with_defaults() {
+        let dir = temp("locked");
+        let f = dir.join("s.json");
+        std::fs::create_dir(&f).unwrap(); // reading fails with an error other than NotFound
+        let store = Store::open(f.clone());
+        assert!(store.set(Settings::default()).is_err());
+        assert!(f.is_dir(), "the unreadable file must stay as it was");
         let _ = std::fs::remove_dir_all(dir);
     }
 }

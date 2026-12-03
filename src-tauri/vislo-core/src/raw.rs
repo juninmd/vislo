@@ -11,6 +11,10 @@ fn jpeg_len(d: &[u8]) -> Option<usize> {
             return None;
         }
         let marker = d[i + 1];
+        if marker == 0xFF {
+            i += 1; // fill byte: any marker may be preceded by extra 0xFF bytes
+            continue;
+        }
         match marker {
             0xD9 => return Some(i + 2),
             0xD0..=0xD8 | 0x01 => i += 2,
@@ -82,5 +86,14 @@ mod tests {
         assert_eq!(largest_embedded_jpeg(&[1, 2, 3, 4, 5, 6]), None);
         assert_eq!(largest_embedded_jpeg(&[0xFF, 0xD8, 0xFF, 0xE0, 0x00]), None); // truncated
         assert_eq!(largest_embedded_jpeg(&[]), None);
+    }
+
+    #[test]
+    fn fill_bytes_before_a_marker_do_not_hide_the_preview() {
+        let plain = jpeg(16, 16);
+        let mut padded = plain[..2].to_vec();
+        padded.extend([0xFF, 0xFF]); // optional 0xFF fill before the next marker
+        padded.extend(&plain[2..]);
+        assert_eq!(jpeg_len(&padded), Some(padded.len()));
     }
 }

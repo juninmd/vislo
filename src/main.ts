@@ -13,10 +13,16 @@ import { Viewer } from "./viewer";
 
 const app = document.getElementById("app")!;
 
+let opening = 0; // the newest open wins, even when an older listing (a slow share) answers last
+
 async function open(viewer: Viewer, path: string, listing: Promise<Album> = openPath(path)): Promise<void> {
+  const ticket = ++opening;
   try {
-    await viewer.load(await listing);
+    const album = await listing;
+    if (ticket !== opening) return;
+    await viewer.load(album);
   } catch (err) {
+    if (ticket !== opening) return;
     viewer.notify(errorMessage(err));
     if (viewer.files().length === 0) viewer.showEmpty();
     await showFitted(null); // never leave the window hidden on a failed open

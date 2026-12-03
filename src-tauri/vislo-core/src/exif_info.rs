@@ -98,6 +98,9 @@ fn coordinate(exif: &Exif, value: Tag, reference: Tag) -> Option<f64> {
         return None;
     };
     let deg = d.to_f64() + m.to_f64() / 60.0 + s.to_f64() / 3600.0;
+    if !deg.is_finite() {
+        return None; // a 0/0 part would show "NaN, NaN" as the location
+    }
     let Value::Ascii(r) = &exif.get_field(reference, In::PRIMARY)?.value else {
         return None;
     };

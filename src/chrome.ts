@@ -15,13 +15,24 @@ export async function isFullscreen(): Promise<boolean> {
 
 // Fullscreen and maximize go through the backend: it drops the maximized state around fullscreen
 // (a maximized window would not cover the taskbar) and restores it afterwards.
-export async function toggleFullscreen(): Promise<void> {
-  await api.setFullscreen(!(await win.isFullscreen()));
+// Requests run one after another: two quick presses would otherwise both read "windowed" and both enter.
+let pending: Promise<unknown> = Promise.resolve();
+
+function queued<T>(task: () => Promise<T>): Promise<T> {
+  const run = pending.then(task);
+  pending = run.catch(() => undefined); // a failure is the caller's to report; the queue goes on
+  return run;
+}
+
+export function toggleFullscreen(): Promise<void> {
+  return queued(async () => api.setFullscreen(!(await win.isFullscreen())));
 }
 
 export const isMaximized = (): Promise<boolean> => win.isMaximized();
 
-export const setFullscreen =(on: boolean) => api.setFullscreen(on);
+/** Reads and then changes the state in one queued step, so no other request runs in between. */
+export const withFullscreen = <T>(task: (on: boolean) => Promise<T>): Promise<T> =>
+  queued(async () => task(await win.isFullscreen()));
 
 export const toggleMaximized = (natural: Box | null): Promise<boolean> => api.toggleMaximized(natural?.w ?? null, natural?.h ?? null);
 

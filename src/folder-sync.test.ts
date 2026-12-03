@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { vi } from "vitest";
 import type { Album } from "./api";
-import { createFocusCheck, neighbour, neighbourIfGone, sameList } from "./folder-sync";
+import { createFocusCheck, neighbour, neighbourIfGone, relocate, sameList } from "./folder-sync";
 
 /** A folder the fake backend lists: `stamp` moves whenever its entries change. */
 function fakeFolder(files: string[], stamp: string | null, fileStamps = files.map(() => "0-0")) {
@@ -165,5 +165,23 @@ describe("createFocusCheck", () => {
     expect(check).toHaveBeenCalledTimes(1);
     finish(null);
     await first;
+  });
+});
+
+describe("relocate", () => {
+  const album = (files: string[], index = 0): Album => ({ dir: "C:/pics", files, index, size: null, stamp: "s", file_stamps: [] });
+
+  it("keeps the picture the user moved to while the listing ran", () => {
+    // the check began on b; meanwhile the user stepped to c, which is on screen now
+    expect(relocate(["a", "b", "c"], album(["a", "b", "c", "d"], 1), 2, 2)).toEqual({ index: 2, wanted: -1 });
+  });
+
+  it("finds a picture still decoding in the new order", () => {
+    expect(relocate(["a", "b", "c"], album(["new", "a", "b", "c"], 2), 1, 2)).toEqual({ index: 2, wanted: 3 });
+  });
+
+  it("drops a pending picture that was deleted and falls back to the listed position", () => {
+    expect(relocate(["a", "b", "c"], album(["a", "b"], 1), 1, 2)).toEqual({ index: 1, wanted: -1 });
+    expect(relocate([], album(["a"], 0), 0, 0)).toEqual({ index: 0, wanted: -1 });
   });
 });

@@ -58,6 +58,10 @@ impl Installer {
 
 /// Downloads the installer of the latest release and verifies it against `SHA256SUMS.txt`.
 pub fn fetch_installer(current: &str, progress: &mut dyn FnMut(Progress)) -> Result<Installer, String> {
+    // the UI hides the button on portable copies; this keeps a stray call from installing a second copy
+    if !std::env::current_exe().is_ok_and(|exe| is_installed(&exe)) {
+        return Err("this copy of Vislo is portable: download the new version from the releases page".into());
+    }
     let mut ctl = Control { cancel: &super::CANCEL, progress };
     fetch_installer_from(&Source::GITHUB, current, &updates_root()?, &mut ctl)
 }

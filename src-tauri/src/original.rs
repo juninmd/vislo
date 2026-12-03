@@ -67,6 +67,16 @@ fn read_span(file: &Path, start: u64, count: u64) -> std::io::Result<Vec<u8>> {
     Ok(buf)
 }
 
+/// Only a file that is really gone answers 404: the frontend treats that as deleted and moves on,
+/// while a locked or unreadable file is a transient failure.
+fn io_status(e: &std::io::Error) -> StatusCode {
+    match e.kind() {
+        std::io::ErrorKind::NotFound => StatusCode::NOT_FOUND,
+        std::io::ErrorKind::PermissionDenied => StatusCode::FORBIDDEN,
+        _ => StatusCode::INTERNAL_SERVER_ERROR,
+    }
+}
+
 /// The file as it is on disk, or the bytes a `Range` asks for. Read on a pool thread: the built-in
 /// asset protocol reads on the UI thread, which stalls IPC (window sizing, album listing) while a
 /// big photo loads. The size check comes first so an oversized file is never read at all.
@@ -76,7 +86,7 @@ pub fn respond(file: &Path, range: Option<&str>, max: u64) -> Response<Cow<'stat
     }
     let len = match std::fs::metadata(file) {
         Ok(m) => m.len(),
-        Err(e) => return error(StatusCode::NOT_FOUND, &e.to_string()),
+        Err(e) => return error(io_status(&e), &e.to_string()),
     };
     if len > max {
         return error(StatusCode::PAYLOAD_TOO_LARGE, "Image file is too large to open");
@@ -93,13 +103,14 @@ pub fn respond(file: &Path, range: Option<&str>, max: u64) -> Response<Cow<'stat
             return Response::builder()
                 .status(StatusCode::RANGE_NOT_SATISFIABLE)
                 .header("Content-Range", format!("bytes */{len}"))
+                .header("Cache-Control", "no-store") // failures are never cached
                 .body(Cow::Owned(Vec::new()))
                 .expect("static response parts are valid")
         }
     };
     let body = match read_span(file, start, count) {
         Ok(bytes) => bytes,
-        Err(e) => return error(StatusCode::NOT_FOUND, &e.to_string()),
+        Err(e) => return error(io_status(&e), &e.to_string()),
     };
     let mut res = Response::builder()
         .status(status)

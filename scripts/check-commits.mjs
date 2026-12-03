@@ -25,7 +25,7 @@ if (args.includes("--file")) {
 
 let failed = false;
 for (const message of messages) {
-  const errors = problems(message);
+  const errors = problems(message, { typed: args.includes("--message") });
   if (errors.length === 0) continue;
   failed = true;
   console.error(`✗ ${message.split("\n")[0]}`);

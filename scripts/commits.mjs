@@ -23,10 +23,13 @@ export function parseCommit(message) {
   };
 }
 
-/** A list of human-readable problems; empty when the message is acceptable. */
-export function problems(message) {
+/**
+ * A list of human-readable problems; empty when the message is acceptable. A pull request title is
+ * always typed, so `{ typed: true }` refuses the tool-generated exemption it would otherwise squash into main.
+ */
+export function problems(message, { typed = false } = {}) {
   const header = message.replace(/\r/g, "").split("\n")[0].trim();
-  if (generated(header)) return [];
+  if (!typed && generated(header)) return [];
   const errors = [];
   const parsed = parseCommit(message);
   if (!parsed) {

@@ -64,6 +64,22 @@ export function createFocusCheck(
 }
 
 /**
+ * Positions in a fresh listing of the picture on screen (`index`) and of one still being decoded
+ * (`target`), found again by path: the listing was asked for before any navigation made meanwhile.
+ * `wanted` is -1 when nothing else is pending or the pending picture is gone.
+ */
+export function relocate(old: readonly string[], album: Album, index: number, target: number): { index: number; wanted: number } {
+  const find = (i: number): number => {
+    const path = old[i];
+    return path === undefined ? -1 : album.files.indexOf(path);
+  };
+  const shown = find(index);
+  const at = shown >= 0 ? shown : album.index;
+  const wanted = target === index ? -1 : find(target);
+  return { index: at, wanted: wanted === at ? -1 : wanted };
+}
+
+/**
  * Re-lists the folder whenever the window regains focus, so files added or deleted in Explorer
  * show up without reopening. If the picture on screen was deleted, its neighbour is opened.
  */
