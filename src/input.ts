@@ -100,21 +100,22 @@ export function bindInput(ctl: Controller): void {
 
   stage.addEventListener("dblclick", (e) => ctl.toggleActual(...fromCentre(stage, e)));
 
-  let drag: { x: number; y: number; vx: number; vy: number } | null = null;
+  // the slide is kept: a navigation mid-drag must not pan the next picture by this one's offsets
+  let drag: { slide: Slide; x: number; y: number; vx: number; vy: number } | null = null;
   stage.addEventListener("pointerdown", (e) => {
     ctl.pointerDown();
     const s = ctl.slide();
     if (e.button !== 0 || !s?.pannable) return;
-    drag = { x: e.clientX, y: e.clientY, vx: s.view.x, vy: s.view.y };
+    drag = { slide: s, x: e.clientX, y: e.clientY, vx: s.view.x, vy: s.view.y };
     stage.setPointerCapture(e.pointerId);
     s.el.classList.add("panning");
   });
   stage.addEventListener("pointermove", (e) => {
-    if (drag) ctl.slide()?.panTo(drag.vx + e.clientX - drag.x, drag.vy + e.clientY - drag.y);
+    if (drag && ctl.slide() === drag.slide) drag.slide.panTo(drag.vx + e.clientX - drag.x, drag.vy + e.clientY - drag.y);
   });
   const end = () => {
+    drag?.slide.el.classList.remove("panning");
     drag = null;
-    ctl.slide()?.el.classList.remove("panning");
   };
   stage.addEventListener("pointerup", end);
   stage.addEventListener("pointercancel", end);

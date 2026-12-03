@@ -1,5 +1,5 @@
 import { fade, slide as slideAnim } from "./anim";
-import { previewSrc } from "./api";
+import { previewSrc, setFullscreen } from "./api";
 import { takePreloadedPreview } from "./boot";
 import * as chrome from "./chrome";
 import type { Dir } from "./nav";
@@ -52,15 +52,16 @@ export async function loadPreview(path: string): Promise<HTMLImageElement | null
 /** Slideshows go fullscreen and restore the previous state when they end. */
 export function slideshowFullscreen(): (running: boolean) => void {
   let entered = false;
-  return (running) => {
-    void (async () => {
+  // each change reads and sets in one queued step, so a stop pressed right after a start still
+  // sees what the start did instead of racing it
+  return (running) =>
+    void chrome.withFullscreen(async (on) => {
       if (running) {
-        entered = !(await chrome.isFullscreen());
-        if (entered) await chrome.setFullscreen(true);
+        entered = !on;
+        if (entered) await setFullscreen(true);
       } else if (entered) {
         entered = false;
-        await chrome.setFullscreen(false);
+        await setFullscreen(false);
       }
-    })();
-  };
+    });
 }
