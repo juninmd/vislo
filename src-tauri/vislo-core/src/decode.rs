@@ -243,7 +243,8 @@ fn is_jpeg(ext: &str) -> bool {
 }
 
 fn is_photo(ext: &str) -> bool {
-    is_raw(ext) || matches!(ext, "jpg" | "jpeg" | "jpe" | "jfif" | "mpo" | "jps" | "tif" | "tiff")
+    // every JPEG spelling: the thumbnail path rotates by `is_jpeg`, so the full view must agree
+    is_raw(ext) || is_jpeg(ext) || matches!(ext, "mpo" | "jps" | "tif" | "tiff")
 }
 
 /// Upright pixel size from the file header only (cheap); `None` when it cannot be known without
@@ -548,5 +549,12 @@ mod tests {
         std::fs::write(dir.join("huge.psd"), psd).unwrap();
         assert_eq!(load(&dir.join("huge.psd")).unwrap_err(), TOO_LARGE);
         let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn every_jpeg_spelling_is_rotated_like_its_thumbnail() {
+        for ext in ["jpg", "jif", "jfi", "pjpeg", "pjp"] {
+            assert!(is_photo(ext), "{ext}");
+        }
     }
 }
