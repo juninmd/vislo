@@ -43,11 +43,12 @@ pub(super) fn download(
     if total.is_some_and(|n| n > src.max_bytes) {
         return Err(too_large(src));
     }
+    // created before the reader thread starts, so a failure here leaves no thread behind
+    let mut out = File::create(dest).map_err(|e| e.to_string())?;
     let (tx, rx) = mpsc::sync_channel(4);
     let body = response.into_body().into_reader();
     thread::spawn(move || pump(body, tx));
 
-    let mut out = File::create(dest).map_err(|e| e.to_string())?;
     let mut received = 0u64;
     let mut idle_since = Instant::now();
     let mut reported: Option<Instant> = None;
