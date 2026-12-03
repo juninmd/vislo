@@ -193,8 +193,13 @@ impl Store {
     pub fn set(&self, next: Settings) -> Result<Settings, String> {
         let next = next.normalised();
         if self.unread.load(Ordering::SeqCst) {
-            std::fs::copy(&self.path, backup_path(&self.path))
-                .map_err(|e| format!("the settings file could not be read, so it is left untouched: {e}"))?;
+            // its own name, so the backup of an earlier corrupt file is kept too
+            match std::fs::copy(&self.path, self.path.with_extension("json.unread.bak")) {
+                Err(e) if e.kind() != std::io::ErrorKind::NotFound => {
+                    return Err(format!("the settings file could not be read, so it is left untouched: {e}"));
+                }
+                _ => {} // copied, or gone meanwhile: nothing left to protect
+            }
             self.unread.store(false, Ordering::SeqCst);
         }
         save(&self.path, &next)?;
