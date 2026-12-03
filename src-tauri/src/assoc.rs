@@ -148,18 +148,35 @@ mod imp {
         Ok(())
     }
 
-    /// Forgets a previous registration's extension list so a smaller selection really shrinks.
-    fn clear_selection(classes: &str, app_root: &str) {
-        let hkcu = RegKey::predef(HKEY_CURRENT_USER);
+    /// Deletes a value that may already be gone; any other failure is reported, not hidden.
+    fn delete_value(key: &RegKey, name: &str) -> Result<(), String> {
+        match key.delete_value(name) {
+            Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(format!("{name}: {e}")),
+            _ => Ok(()),
+        }
+    }
+
+    /// Removes Vislo from every extension's "Open with" list.
+    fn drop_open_with(hkcu: &RegKey, classes: &str) -> Result<(), String> {
         for ext in extensions() {
             if let Ok(k) = hkcu.open_subkey_with_flags(
                 format!(r"{classes}\.{ext}\OpenWithProgids"),
                 winreg::enums::KEY_SET_VALUE,
             ) {
-                let _ = k.delete_value(PROG_ID);
+                delete_value(&k, PROG_ID).map_err(|e| format!(".{ext}: {e}"))?;
             }
         }
-        let _ = hkcu.delete_subkey_all(format!(r"{app_root}\Capabilities\FileAssociations"));
+        Ok(())
+    }
+
+    /// Forgets a previous registration's extension list so a smaller selection really shrinks.
+    fn clear_selection(classes: &str, app_root: &str) -> Result<(), String> {
+        let hkcu = RegKey::predef(HKEY_CURRENT_USER);
+        drop_open_with(&hkcu, classes)?;
+        match hkcu.delete_subkey_all(format!(r"{app_root}\Capabilities\FileAssociations")) {
+            Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e.to_string()),
+            _ => Ok(()),
+        }
     }
 
     /// Writes the registration for `groups` under the given roots (scratch ones in tests).
@@ -170,7 +187,7 @@ mod imp {
         app_root: &str,
     ) -> Result<(), String> {
         let exts = extensions_for(groups)?;
-        clear_selection(classes, app_root);
+        clear_selection(classes, app_root)?;
         apply(&plan(exe, classes, app_root, &exts))
     }
 
@@ -188,14 +205,7 @@ mod imp {
     /// Removes only what `register` created; the user's chosen defaults for other apps stay.
     pub fn remove(classes: &str, app_root: &str) -> Result<(), String> {
         let hkcu = RegKey::predef(HKEY_CURRENT_USER);
-        for ext in extensions() {
-            if let Ok(k) = hkcu.open_subkey_with_flags(
-                format!(r"{classes}\.{ext}\OpenWithProgids"),
-                winreg::enums::KEY_SET_VALUE,
-            ) {
-                let _ = k.delete_value(PROG_ID);
-            }
-        }
+        drop_open_with(&hkcu, classes)?;
         for tree in [format!(r"{classes}\{PROG_ID}"), app_root.to_string()] {
             match hkcu.delete_subkey_all(&tree) {
                 Ok(()) => {}
@@ -211,7 +221,7 @@ mod imp {
         if let Ok(k) = RegKey::predef(HKEY_CURRENT_USER)
             .open_subkey_with_flags(REGISTERED_APPS, winreg::enums::KEY_SET_VALUE)
         {
-            let _ = k.delete_value(APP_NAME);
+            delete_value(&k, APP_NAME)?;
         }
         Ok(())
     }
