@@ -70,7 +70,8 @@ pub fn svg_dimensions(path: &Path) -> Option<(u32, u32)> {
         (None, Some(h)) => (view().map_or(h, |(vw, vh)| h * vw / vh), h),
         (None, None) => view()?,
     };
-    Some((w.round() as u32, h.round() as u32))
+    // a sliver of an aspect ratio must not round a side down to an empty image
+    Some(((w.round() as u32).max(1), (h.round() as u32).max(1)))
 }
 
 #[cfg(test)]
@@ -149,5 +150,10 @@ pub mod tests {
         assert_eq!(svg(r#"<svg>"#), None);
         assert_eq!(svg(r#"<svg width="0" height="0">"#), None);
         assert_eq!(svg_dimensions(Path::new("missing.svg")), None);
+    }
+
+    #[test]
+    fn a_sliver_aspect_ratio_never_rounds_a_side_to_zero() {
+        assert_eq!(svg(r#"<svg width="1" viewBox="0 0 65535 1">"#), Some((1, 1)));
     }
 }

@@ -2,6 +2,7 @@
 
 use crate::{formats::{EXTRA_EXTENSIONS, RAW_EXTENSIONS}, ani, bilevel, blp, codecs, dcx, ddsbc, dicom, djvu, dpx, exif_info, fits, fli, gbr, gdip, iff, jng, jpeg_scaled, jpegls, ktx, layered, mng, pict, psb, raw, sunras, wic, xcf, xwd};
 use image::{DynamicImage, ImageError, ImageReader, Limits};
+use std::io::Read;
 use std::path::Path;
 
 /// Ceiling for decoded pixels (RGBA, so about 600 MB): bigger files are refused, not attempted.
@@ -93,15 +94,19 @@ fn upright(img: DynamicImage, orientation: u8) -> DynamicImage {
 }
 
 fn decode_psd(path: &Path) -> Result<DynamicImage, String> {
-    let bytes = std::fs::read(path).map_err(|e| e.to_string())?;
-    // Header: signature, version, 6 reserved, channels, then height and width (big endian).
-    if let Some(dims) = bytes.get(14..22) {
-        let h = u64::from(u32::from_be_bytes([dims[0], dims[1], dims[2], dims[3]]));
-        let w = u64::from(u32::from_be_bytes([dims[4], dims[5], dims[6], dims[7]]));
+    // Header: signature, version, 6 reserved, channels, then height and width (big endian). Read on
+    // its own first, so an oversized file is refused before the whole of it is loaded into memory.
+    let mut head = [0u8; 22];
+    let mut file = std::fs::File::open(path).map_err(|e| e.to_string())?;
+    if file.read_exact(&mut head).is_ok() {
+        let h = u64::from(u32::from_be_bytes([head[14], head[15], head[16], head[17]]));
+        let w = u64::from(u32::from_be_bytes([head[18], head[19], head[20], head[21]]));
         if w * h > MAX_PIXELS {
             return Err(TOO_LARGE.to_string());
         }
     }
+    drop(file);
+    let bytes = std::fs::read(path).map_err(|e| e.to_string())?;
     let psd = psd::Psd::from_bytes(&bytes).map_err(|e| e.to_string())?;
     let (w, h) = (psd.width(), psd.height());
     image::RgbaImage::from_raw(w, h, psd.rgba())
