@@ -3,6 +3,7 @@
 
 use crate::decode;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 
 /// Where the picture handed to Windows lives: the source itself or a converted copy to write first.
 #[derive(Debug, PartialEq, Eq)]
@@ -27,7 +28,15 @@ fn prepare(src: &Path, dir: &Path, name: &str) -> Result<PathBuf, String> {
         Source::Direct(path) => Ok(path),
         Source::Convert(out) => {
             std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
-            decode::load(src)?.to_rgb8().save(&out).map_err(|e| e.to_string())?;
+            // written beside and renamed over, so Windows never reads a half-written copy and two
+            // requests at once cannot interleave their bytes in the shared file
+            static NEXT: AtomicU64 = AtomicU64::new(0);
+            let tmp = dir.join(format!("{name}.{}-{}.tmp.png", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed)));
+            let written = decode::load(src)?.to_rgb8().save(&tmp).map_err(|e| e.to_string());
+            if let Err(e) = written.and_then(|()| std::fs::rename(&tmp, &out).map_err(|e| e.to_string())) {
+                let _ = std::fs::remove_file(&tmp); // best effort: the error that matters is `e`
+                return Err(e);
+            }
             Ok(out)
         }
     }
