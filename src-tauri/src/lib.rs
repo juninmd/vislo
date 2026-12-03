@@ -265,9 +265,9 @@ pub fn run() {
     }
     let cwd = std::env::current_dir().unwrap_or_default();
     let mut launch = Launch {
-        path: album::path_from_args(std::env::args())
+        path: album::path_from_args(cli::args())
             .map(|p| album::absolutize(&p, &cwd).to_string_lossy().into_owned()),
-        background: std::env::args().any(|a| a == "--background"),
+        background: cli::args().any(|a| a == "--background"),
         splash: false,
     };
     launch.splash = early_splash(&launch);

@@ -16,6 +16,16 @@ pub enum Action {
     Usage(String),
 }
 
+/// The flags that choose a headless action instead of starting the viewer.
+const ACTIONS: &[&str] = &[
+    "--help",
+    "-h",
+    "--version",
+    "-V",
+    "--register-associations",
+    "--unregister-associations",
+];
+
 const HINT: &str = "Try \"vislo --help\" for usage.";
 
 /// Accepted anywhere on the command line; any other `--flag` is a usage error.
@@ -27,6 +37,13 @@ const KNOWN_FLAGS: &[&str] = &[
     "--unregister-associations",
 ];
 
+/// The process arguments. `std::env::args` panics on one that is not valid Unicode (a Windows path
+/// with an unpaired surrogate), which would crash before any window opens; such an argument is
+/// converted lossily and then fails to open like any other missing file.
+pub fn args() -> impl Iterator<Item = String> {
+    std::env::args_os().map(|a| a.to_string_lossy().into_owned())
+}
+
 /// Parses the arguments of the process (the first one is the executable name).
 pub fn parse(args: impl IntoIterator<Item = String>) -> Action {
     let args: Vec<String> = args.into_iter().skip(1).collect();
@@ -36,6 +53,9 @@ pub fn parse(args: impl IntoIterator<Item = String>) -> Action {
     {
         return Action::Usage(format!("unknown option \"{flag}\"\n{HINT}"));
     }
+    // an action counts wherever it is, so `vislo a.jpg --help` helps instead of opening a.jpg
+    let at = args.iter().position(|a| ACTIONS.contains(&a.as_str()));
+    let args = at.map_or(&[][..], |i| &args[i..]);
     match args.first().map(String::as_str) {
         Some("--help" | "-h") => Action::Help,
         Some("--version" | "-V") => Action::Version,
@@ -89,7 +109,7 @@ pub fn version_text() -> String {
 
 /// Runs a headless action and returns its exit code; `None` when the viewer should start.
 pub fn run() -> Option<i32> {
-    let action = parse(std::env::args());
+    let action = parse(args());
     if action == Action::Gui {
         return None;
     }
@@ -221,6 +241,16 @@ mod tests {
             cli(&[r"C:\pics\a.jpg", "--bogus"]),
             Action::Usage(_)
         ));
+    }
+
+    #[test]
+    fn an_action_after_a_file_or_flag_is_still_run() {
+        assert_eq!(cli(&[r"C:\pics\a.jpg", "--help"]), Action::Help);
+        assert_eq!(cli(&["--background", "--unregister-associations"]), Action::Unregister);
+        assert_eq!(
+            cli(&[r"C:\pics\a.jpg", "--register-associations", "jpeg"]),
+            Action::Register(vec!["jpeg".into()])
+        );
     }
 
     #[test]
