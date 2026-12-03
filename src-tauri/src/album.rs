@@ -223,7 +223,8 @@ fn build(file: &Path, with_size: bool) -> Result<Album, OpenError> {
         .iter()
         .position(|(p, _)| p.as_path() == file)
         .ok_or_else(|| OpenError {
-            kind: OpenErrorKind::NotFound,
+            // a file that still exists but failed its metadata lookup was not deleted: the view must stay
+            kind: if file.exists() { OpenErrorKind::Io } else { OpenErrorKind::NotFound },
             message: "opened file missing from its directory listing".into(),
         })?;
     Ok(Album {
