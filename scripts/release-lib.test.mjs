@@ -19,6 +19,11 @@ describe("semantic commit parsing", () => {
     expect(problems("fix: Ends with a period.")).toHaveLength(2);
     expect(problems(`feat: ${"x".repeat(120)}`)[0]).toMatch(/characters/);
   });
+
+  it("does not let a typed pull request title pass as a merge commit", () => {
+    // a squash merge ships the title as the commit: an unparsed one would release as a silent patch
+    expect(problems("Merge branch 'feat/zoom'", { typed: true })[0]).toMatch(/not a semantic commit/);
+  });
 });
 
 describe("version planning", () => {
@@ -40,6 +45,8 @@ describe("version planning", () => {
   it("plans the next release and ignores the release commit itself", () => {
     const repo = "o/r";
     expect(plan([c("chore(release): v1.0.1 [skip ci]")], "v1.0.1", { repo })).toBeNull();
+    // only the bot's own commit is skipped: a person's squash titled chore(release) still counts
+    expect(plan([c("chore(release): prepare notes\n\nfeat!: drop x")], "v1.0.1", { repo })?.version).toBe("1.0.2");
     const p = plan([c("feat(ui): update banner"), c("fix: toast over filmstrip", "1234567890")], "v0.3.0", { repo });
     expect(p.version).toBe("0.4.0");
     expect(p.notes).toContain("## Features\n\n- **ui:** update banner (abcdef0)");
