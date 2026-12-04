@@ -55,6 +55,8 @@ export function createFocusCheck(
         if (rewritten || !sameList(album.files, files)) viewer.refresh(album);
       }
     } catch (err) {
+      // the user may have moved on during the await: a gone file they no longer view must not move them
+      if (viewer.position() !== index || viewer.files()[index] !== shown) return;
       const next = neighbourIfGone(err, files, index);
       if (next) await open(next);
     } finally {
