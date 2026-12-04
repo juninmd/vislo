@@ -1,5 +1,6 @@
 import { registerAssociations, type Settings, setSettings } from "./api";
 import { AUTO, LOCALES, t } from "./i18n";
+import { secondsToMs } from "./seconds-input";
 
 const CHECKS: [string, keyof Settings][] = [
   ["#s-max", "open_maximized"],
@@ -68,13 +69,13 @@ export function bindSettingsPanel(
     next.wheel = el<HTMLSelectElement>("#s-wheel").value as Settings["wheel"];
     next.background = el<HTMLSelectElement>("#s-bg").value as Settings["background"];
     next.language = el<HTMLSelectElement>("#s-lang").value;
-    const secs = (sel: string, fallback: number) => {
-      const text = el<HTMLInputElement>(sel).value.trim();
-      const n = Number(text);
-      return text !== "" && Number.isFinite(n) && n >= 0 ? Math.round(n * 1000) : fallback; // a cleared field is not "0 s"
-    };
-    next.slideshow_display_ms = secs("#s-display", current.slideshow_display_ms);
-    next.slideshow_fade_ms = secs("#s-fade", current.slideshow_fade_ms);
+    next.slideshow_display_ms = secondsToMs(
+      el<HTMLInputElement>("#s-display").value,
+      current.slideshow_display_ms,
+      0.5,
+      60,
+    );
+    next.slideshow_fade_ms = secondsToMs(el<HTMLInputElement>("#s-fade").value, current.slideshow_fade_ms, 0, 5);
     for (const [sel, key] of CHECKS) (next[key] as boolean) = el<HTMLInputElement>(sel).checked;
     return next;
   };
