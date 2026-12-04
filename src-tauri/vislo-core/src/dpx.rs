@@ -17,7 +17,11 @@ pub fn decode(path: &Path, max_pixels: u64) -> Result<DynamicImage, String> {
     let (w, h) = (u32at(772).ok_or_else(bad)?, u32at(776).ok_or_else(bad)?);
     let (descriptor, depth, packing, encoding) = (*f.get(800).ok_or_else(bad)?, *f.get(803).ok_or_else(bad)?, u16at(804).ok_or_else(bad)?, u16at(806).ok_or_else(bad)?);
     let element = u32at(808).filter(|o| *o != 0).or(u32at(4)).ok_or_else(bad)? as usize;
-    let eol = u32at(812).ok_or_else(bad)? as usize;
+    // 0xFFFFFFFF marks the padding as undefined; reading it literally overflows the stride.
+    let eol = match u32at(812).ok_or_else(bad)? {
+        u32::MAX => 0,
+        e => e as usize,
+    };
     if w == 0 || h == 0 || u64::from(w) * u64::from(h) > max_pixels {
         return Err(crate::decode::TOO_LARGE.to_string());
     }
@@ -118,6 +122,14 @@ mod tests {
         assert_eq!((g.dimensions(), g.to_rgb8().get_pixel(1, 0).0), ((2, 1), [9, 9, 9]));
         let a = run(&file(false, 1, 1, 51, 8, 0, &[1, 2, 3, 4]), 10).unwrap();
         assert_eq!(a.to_rgba8().get_pixel(0, 0).0, [1, 2, 3, 4]);
+    }
+
+    #[test]
+    fn undefined_end_of_line_padding_means_no_padding() {
+        // 0xFFFFFFFF is the "undefined" marker for header fields, not a 4 GiB line padding.
+        let mut bytes = file(false, 1, 1, 50, 8, 0, &[10, 20, 30]);
+        bytes[812..816].copy_from_slice(&[0xff; 4]);
+        assert_eq!(run(&bytes, 10).unwrap().to_rgb8().get_pixel(0, 0).0, [10, 20, 30]);
     }
 
     #[test]
