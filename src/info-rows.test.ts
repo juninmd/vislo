@@ -10,6 +10,11 @@ describe("formatBytes", () => {
     expect(formatBytes(300 * 1024 * 1024)).toBe("300 MB");
     expect(formatBytes(3 * 1024 ** 3)).toBe("3.0 GB");
   });
+  it("never prints 1024 of a unit; it rolls over to the next unit", () => {
+    expect(formatBytes(1048500)).toBe("1.0 MB");
+    expect(formatBytes(1048476)).toBe("1.0 MB");
+    expect(formatBytes(1024 ** 3 - 1000)).toBe("1.0 GB");
+  });
 });
 
 describe("formatDimensions", () => {
