@@ -8,6 +8,7 @@ import * as chrome from "./chrome";
 import { Filmstrip } from "./filmstrip";
 import { relocate } from "./folder-sync";
 import { Gallery } from "./gallery";
+import { mergeGallerySettings } from "./gallery-save";
 import { isJpeg, isNative, isStill, isVector } from "./formats";
 import { HoverPreview } from "./hover";
 import { onLanguageChange, t } from "./i18n";
@@ -155,7 +156,7 @@ export class Viewer implements Controller {
 
   private saveGallery(size: number, square: boolean): void {
     setSettings({ ...this.settings, gallery_size: size, gallery_square: square }).then(
-      (saved) => (this.settings = saved),
+      (saved) => (this.settings = mergeGallerySettings(this.settings, saved)),
       (err) => this.notify(String(err)),
     );
   }
