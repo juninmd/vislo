@@ -18,13 +18,15 @@ export interface InfoGroup {
 export function formatBytes(n: number): string {
   if (n < 1024) return `${n} B`;
   const units = ["KB", "MB", "GB"];
+  // Pick the unit from the rounded value, or 1023.9 KB would print as "1024 KB".
+  const digits = (x: number) => (x >= 100 ? x.toFixed(0) : x.toFixed(1));
   let v = n / 1024;
   let u = 0;
-  while (v >= 1024 && u < units.length - 1) {
+  while (Number(digits(v)) >= 1024 && u < units.length - 1) {
     v /= 1024;
     u++;
   }
-  return `${v >= 100 ? v.toFixed(0) : v.toFixed(1)} ${units[u]}`;
+  return `${digits(v)} ${units[u]}`;
 }
 
 export function formatDimensions(w: number | null, h: number | null): string | null {
