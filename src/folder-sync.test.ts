@@ -146,6 +146,19 @@ describe("createFocusCheck", () => {
     expect(open).toHaveBeenCalledWith("b.jpg");
   });
 
+  it("does not yank the user when they navigated away while the check was pending", async () => {
+    const files = ["a.jpg", "b.jpg", "c.jpg", "d.jpg"];
+    let position = 0;
+    const viewer = { ...fakeViewer(files), position: () => position };
+    const open = vi.fn(async () => {});
+    const check = async () => {
+      position = 3; // the user pressed End while the shown file was being checked
+      throw { kind: "not_found", message: "gone" };
+    };
+    await createFocusCheck(viewer, open, check)();
+    expect(open).not.toHaveBeenCalled();
+  });
+
   it("re-lists in full every time when the backend reports no stamp", async () => {
     const folder = fakeFolder(pics, null);
     const focus = createFocusCheck(fakeViewer(pics), async () => {}, folder.check);
