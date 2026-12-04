@@ -5,7 +5,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
-const workflow = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "../.github/workflows/release.yml"), "utf8");
+const workflow = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "../.github/workflows/release.yml"), "utf8").replace(/\r\n/g, "\n");
 const buildIf = workflow.match(/^  build:\n(?:.*\n)*?    if: \$\{\{ (.+) \}\}$/m)?.[1];
 
 // Evaluates the gate's GitHub expression against a head commit; only the operators the gate uses.
