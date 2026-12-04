@@ -54,6 +54,24 @@ mod imp {
 
 pub use imp::apply;
 
+/// Writes the Run entry for `start`, then saves; if the save fails the entry goes back to
+/// `was`, so a failed save never leaves the login entry out of step with the stored choice.
+pub fn with_entry_for<T>(
+    was: bool,
+    start: bool,
+    apply: impl Fn(bool) -> Result<(), String>,
+    save: impl FnOnce() -> Result<T, String>,
+) -> Result<T, String> {
+    if start == was {
+        return save();
+    }
+    apply(start)?;
+    save().map_err(|e| match apply(was) {
+        Ok(()) => e,
+        Err(r) => format!("{e}; the login entry could not be reverted: {r}"),
+    })
+}
+
 #[cfg(all(test, windows))]
 mod tests {
     use super::*;
@@ -70,5 +88,80 @@ mod tests {
         assert_eq!(imp::read_in(&key), None);
         imp::apply_in(&key, r"C:\x\vislo.exe", false).unwrap(); // idempotent
         let _ = winreg::RegKey::predef(winreg::enums::HKEY_CURRENT_USER).delete_subkey_all(&key);
+    }
+}
+
+#[cfg(test)]
+mod order_tests {
+    use super::*;
+    use std::cell::RefCell;
+
+    fn fake_apply(
+        log: &RefCell<Vec<bool>>,
+        fail_on: Option<bool>,
+    ) -> impl Fn(bool) -> Result<(), String> + '_ {
+        move |on| {
+            log.borrow_mut().push(on);
+            if Some(on) == fail_on {
+                Err("registry locked".into())
+            } else {
+                Ok(())
+            }
+        }
+    }
+
+    #[test]
+    fn a_failed_save_reverts_the_entry_so_it_matches_the_stored_choice() {
+        let log = RefCell::new(Vec::new());
+        let r: Result<(), String> = with_entry_for(false, true, fake_apply(&log, None), || {
+            Err("disk full".into())
+        });
+        assert_eq!(r.unwrap_err(), "disk full");
+        assert_eq!(*log.borrow(), vec![true, false]);
+    }
+
+    #[test]
+    fn a_successful_save_keeps_the_new_entry() {
+        let log = RefCell::new(Vec::new());
+        let r = with_entry_for(false, true, fake_apply(&log, None), || Ok(7));
+        assert_eq!(r, Ok(7));
+        assert_eq!(*log.borrow(), vec![true]);
+    }
+
+    #[test]
+    fn an_unchanged_choice_touches_no_entry_and_still_saves() {
+        let log = RefCell::new(Vec::new());
+        let r = with_entry_for(true, true, fake_apply(&log, None), || Ok(()));
+        assert_eq!(r, Ok(()));
+        assert!(log.borrow().is_empty());
+    }
+
+    #[test]
+    fn a_blocked_entry_stops_before_the_save() {
+        let log = RefCell::new(Vec::new());
+        let saved = RefCell::new(false);
+        let r = with_entry_for(false, true, fake_apply(&log, Some(true)), || {
+            *saved.borrow_mut() = true;
+            Ok(())
+        });
+        assert!(r.is_err());
+        assert!(
+            !*saved.borrow(),
+            "nothing is saved while the entry is blocked"
+        );
+    }
+
+    #[test]
+    fn a_failed_revert_is_reported_with_the_save_error() {
+        let log = RefCell::new(Vec::new());
+        let r: Result<(), String> =
+            with_entry_for(false, true, fake_apply(&log, Some(false)), || {
+                Err("disk full".into())
+            });
+        let e = r.unwrap_err();
+        assert!(
+            e.contains("disk full") && e.contains("registry locked"),
+            "{e}"
+        );
     }
 }

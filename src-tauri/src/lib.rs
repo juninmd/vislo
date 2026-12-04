@@ -82,13 +82,12 @@ fn set_settings(
     store: State<settings::Store>,
     settings: settings::Settings,
 ) -> Result<settings::Settings, String> {
-    // the Run entry is touched only when the choice changes, and before saving, so a blocked
-    // registry neither fails every later save nor leaves the stored choice out of step with it
+    // the Run entry is touched only when the choice changes, and is reverted if the save fails,
+    // so a blocked registry neither fails every later save nor leaves the entry out of step
     let start = settings.clone().normalised().start_with_windows;
-    if start != store.get().start_with_windows {
-        autostart::apply(start)?;
-    }
-    store.set(settings)
+    autostart::with_entry_for(store.get().start_with_windows, start, autostart::apply, || {
+        store.set(settings)
+    })
 }
 
 /// Registers Vislo as handler of the chosen format groups (none = all), then opens Settings so
