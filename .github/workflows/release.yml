@@ -21,8 +21,8 @@ jobs:
 
   # Builds beside `ci` instead of after it; only `publish` waits for the gates, so nothing ships unchecked.
   build:
-    # the job's own version commit must not release again
-    if: ${{ !startsWith(github.event.head_commit.message, 'chore(release):') }}
+    # the job's own version commit must not release again; a person's commit titled chore(release) still ships
+    if: ${{ !(startsWith(github.event.head_commit.message, 'chore(release):') && github.event.head_commit.author.name == 'github-actions[bot]') }}
     runs-on: windows-latest
     timeout-minutes: 45 # recent builds took ~8 min; the limit only stops a hung build from billing for 6 hours
     permissions:
