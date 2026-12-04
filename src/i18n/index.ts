@@ -23,6 +23,7 @@ const loaders: Record<Exclude<LangCode, "en">, () => Promise<{ default: Dict }>>
 
 let dict: Dict = en;
 let code: LangCode = "en";
+let seq = 0; // bumps on every setLanguage call so a slower, older chunk cannot overwrite a newer choice
 const listeners = new Set<() => void>();
 
 export const currentLanguage = (): LangCode => code;
@@ -37,10 +38,13 @@ export const onLanguageChange = (fn: () => void): void => void listeners.add(fn)
 
 /** Switches to `pref` (`auto` follows the system), updates the static markup and notifies listeners. */
 export async function setLanguage(pref: string, root: ParentNode = document): Promise<LangCode> {
+  const mine = ++seq;
   const next = resolveLanguage(pref, typeof navigator === "undefined" ? [] : navigator.languages);
   if (next !== code || dict === en) {
     try {
-      dict = next === "en" ? en : (await loaders[next]()).default;
+      const loaded = next === "en" ? en : (await loaders[next]()).default;
+      if (mine !== seq) return code; // a newer call started while this chunk loaded and owns the state now
+      dict = loaded;
       code = next;
     } catch (err) {
       console.error(`vislo: cannot load language ${next}`, err); // stay on the previous language rather than a half-translated UI
