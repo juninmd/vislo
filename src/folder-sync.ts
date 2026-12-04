@@ -48,7 +48,8 @@ export function createFocusCheck(
     busy = true;
     try {
       const album = await check(shown, stamp);
-      if (album) {
+      // the user may have opened another folder meanwhile: its listing must not replace this one
+      if (album && viewer.files().includes(shown)) {
         stamp = album.stamp;
         // a rewritten file keeps its name: the per-file stamps catch it, so its cached pixels are dropped
         const rewritten = album.file_stamps !== undefined && !sameList(album.file_stamps, stamps);
