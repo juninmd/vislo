@@ -74,12 +74,16 @@ export function notes(commits, { version, previous, repo }) {
   for (const [key, title] of SECTIONS) {
     if (groups.has(key)) out.push(`## ${title}\n\n${groups.get(key).join("\n")}`);
   }
-  if (previous) out.push(`**Full changelog:** https://github.com/${repo}/compare/v${previous}...v${version}`);
+  if (previous) out.push(`**Full changelog:** https://github.com/${repo}/compare/${previous}...v${version}`);
   return out.join("\n\n") + "\n";
 }
 
-/** Next release from the commits since the last tag; `null` when there is nothing to ship. */
-export function plan(commits, last, { repo }) {
+/**
+ * Next release from the commits since the last tag; `null` when there is nothing to ship.
+ * `last` is the bump baseline (the file version when nothing is tagged yet); `previous` is the real
+ * tag to compare against, or null, so the notes never link a tag that does not exist.
+ */
+export function plan(commits, last, { repo, previous = null }) {
   const shippable = commits.filter((c) => !isReleaseCommit(c.message));
   if (shippable.length === 0) return null;
   const current = parseVersion(last) ?? [0, 0, 0];
@@ -88,7 +92,7 @@ export function plan(commits, last, { repo }) {
   return {
     version: next,
     bump: kind,
-    notes: notes(shippable, { version: next, previous: parseVersion(last) ? formatVersion(current) : null, repo }),
+    notes: notes(shippable, { version: next, previous, repo }),
   };
 }
 

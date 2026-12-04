@@ -47,11 +47,22 @@ describe("version planning", () => {
     expect(plan([c("chore(release): v1.0.1 [skip ci]")], "v1.0.1", { repo })).toBeNull();
     // only the bot's own commit is skipped: a person's squash titled chore(release) still counts
     expect(plan([c("chore(release): prepare notes\n\nfeat!: drop x")], "v1.0.1", { repo })?.version).toBe("1.0.2");
-    const p = plan([c("feat(ui): update banner"), c("fix: toast over filmstrip", "1234567890")], "v0.3.0", { repo });
+    const p = plan([c("feat(ui): update banner"), c("fix: toast over filmstrip", "1234567890")], "v0.3.0", { repo, previous: "v0.3.0" });
     expect(p.version).toBe("0.4.0");
     expect(p.notes).toContain("## Features\n\n- **ui:** update banner (abcdef0)");
     expect(p.notes).toContain("## Bug fixes");
     expect(p.notes).toContain("https://github.com/o/r/compare/v0.3.0...v0.4.0");
+  });
+
+  it("links the tag that was actually released, not the file version", () => {
+    expect(plan([c("feat: a")], "v0.3.0", { repo: "o/r", previous: "v0.3.0" }).notes).toContain("compare/v0.3.0...v0.4.0");
+  });
+
+  it("links the compare range only to a real previous tag", () => {
+    // no v* tag yet: the file version is the baseline for the bump, but no tag exists to compare against
+    const p = plan([c("feat: first")], "0.13.21", { repo: "o/r" });
+    expect(p.version).toBe("0.14.0");
+    expect(p.notes).not.toContain("Full changelog");
   });
 
   it("starts from the file version when nothing was released yet", () => {

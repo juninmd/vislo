@@ -36,7 +36,7 @@ const [command, arg] = process.argv.slice(2);
 if (command === "plan") {
   const tag = lastTag();
   const base = tag ?? JSON.parse(readFileSync("package.json", "utf8")).version;
-  const result = alreadyReleased() ? null : plan(commitsSince(tag), base, { repo: REPO });
+  const result = alreadyReleased() ? null : plan(commitsSince(tag), base, { repo: REPO, previous: tag });
   console.log(JSON.stringify(result ? { ...result, previous: tag } : {}));
 } else if (command === "stamp" && /^\d+\.\d+\.\d+$/.test(arg ?? "")) {
   const files = Object.fromEntries(FILES.map((f) => [f, readFileSync(f, "utf8")]));
