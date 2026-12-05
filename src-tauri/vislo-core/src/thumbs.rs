@@ -15,8 +15,10 @@ pub fn fnv1a(bytes: &[u8]) -> u64 {
 }
 
 pub fn cache_key(path: &Path, len: u64, mtime_ns: u128, size: u32) -> String {
-    let raw = format!("{}|{len}|{mtime_ns}|{size}", path.to_string_lossy());
-    format!("{:016x}", fnv1a(raw.as_bytes()))
+    // Raw bytes, not `to_string_lossy`: distinct non-UTF-8 names must not collapse to one key.
+    let mut raw = path.as_os_str().as_encoded_bytes().to_vec();
+    raw.extend_from_slice(format!("|{len}|{mtime_ns}|{size}").as_bytes());
+    format!("{:016x}", fnv1a(&raw))
 }
 
 fn cache_file(dir: &Path, src: &Path, size: u32) -> Result<PathBuf, String> {
@@ -113,6 +115,17 @@ mod tests {
         assert_ne!(base, cache_key(Path::new("a.jpg"), 10, 6, 256));
         assert_ne!(base, cache_key(Path::new("a.jpg"), 10, 5, 512));
         assert_ne!(base, cache_key(Path::new("b.jpg"), 10, 5, 256));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn distinct_non_utf8_paths_get_distinct_keys() {
+        use std::ffi::OsStr;
+        use std::os::unix::ffi::OsStrExt;
+        // Both names lossy-decode to "\u{FFFD}.jpg"; they must not share a cached thumbnail.
+        let a = Path::new(OsStr::from_bytes(b"\xFF.jpg"));
+        let b = Path::new(OsStr::from_bytes(b"\xFE.jpg"));
+        assert_ne!(cache_key(a, 10, 5, 256), cache_key(b, 10, 5, 256));
     }
 
     #[test]
