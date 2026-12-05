@@ -168,6 +168,21 @@ describe("createFocusCheck", () => {
     expect(folder.listings()).toBe(3);
   });
 
+  it("drops a result for a folder the user has left while the check ran", async () => {
+    // the check began on folder A; meanwhile the user opened folder B, which is on screen now
+    let list = pics;
+    const refresh = vi.fn();
+    const viewer = { files: () => list, stamps: () => pics.map(() => "0-0"), position: () => 0, refresh };
+    let finish: (a: Album) => void = () => {};
+    const check = vi.fn(() => new Promise<Album>((resolve) => (finish = resolve)));
+    const focus = createFocusCheck(viewer, async () => {}, check);
+    const pending = focus();
+    list = ["x.jpg"];
+    finish({ dir: "C:/a", files: [...pics, "c.jpg"], index: 0, size: null, stamp: "2", file_stamps: ["0-0", "0-0", "0-0"] });
+    await pending;
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
   it("ignores a focus that arrives while a check is still running", async () => {
     const viewer = fakeViewer(pics);
     let finish: (a: null) => void = () => {};
