@@ -54,7 +54,8 @@ mod imp {
                 data.Properties()?.SetTitle(&name)?;
                 // The bitmap serves targets that want pixels; the file keeps the original for those that want a file.
                 data.SetBitmap(&RandomAccessStreamReference::CreateFromFile(&file)?)?;
-                let items = IIterable::<IStorageItem>::from(vec![Some(file.cast::<IStorageItem>()?)]);
+                // Marshaled: the share target reads the list from another thread or apartment.
+                let items = IIterable::<IStorageItem>::from_marshaled(vec![Some(file.cast::<IStorageItem>()?)])?;
                 data.SetStorageItems(&items, true)?;
                 Ok(())
             });
