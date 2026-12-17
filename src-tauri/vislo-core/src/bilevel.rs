@@ -1,7 +1,7 @@
 //! Black-and-white document formats: JBIG2 (`.jb2`, `.jbig2`) and CALS raster (`.cals`, Group 4 fax data
 //! behind a 2048-byte header). Both decoders are the pure-Rust `hayro` ones; sizes are checked before pixels exist.
 
-use hayro_ccitt::{DecodeSettings, DecoderContext, EncodingMode};
+use hayro_ccitt::{DecodeSettings, EncodingMode};
 use image::{DynamicImage, GrayImage, ImageDecoder};
 use std::path::Path;
 
@@ -53,9 +53,9 @@ pub fn decode_cals(path: &Path, max_pixels: u64) -> Result<DynamicImage, String>
     if w == 0 || h == 0 || u64::from(w) * u64::from(h) > max_pixels {
         return Err(crate::decode::TOO_LARGE.to_string());
     }
-    let settings = DecodeSettings { columns: w, rows: h, end_of_block: true, end_of_line: false, rows_are_byte_aligned: false, encoding: EncodingMode::Group4, strict: false };
+    let settings = DecodeSettings { columns: w, rows: h, end_of_block: true, end_of_line: false, rows_are_byte_aligned: false, encoding: EncodingMode::Group4, strict: false, cancel: None };
     let mut pixels = Pixels { buf: vec![0; w as usize * h as usize], width: w as usize, lines: 0 };
-    hayro_ccitt::decode(&bytes[2048..], &mut pixels, &mut DecoderContext::new(settings)).map_err(|e| e.to_string())?;
+    hayro_ccitt::decode(&bytes[2048..], &mut pixels, &settings).map_err(|e| e.to_string())?;
     if pixels.lines < h {
         return Err(format!("truncated CALS data: {} of {h} rows", pixels.lines));
     }
