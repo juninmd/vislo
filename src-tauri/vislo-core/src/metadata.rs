@@ -33,7 +33,7 @@ fn text(exif: &Exif, tag: Tag) -> Option<String> {
     let field = exif.get_field(tag, In::PRIMARY)?;
     if let Value::Ascii(parts) = &field.value {
         let joined: Vec<String> = parts.iter().filter_map(|b| clean(&String::from_utf8_lossy(b))).collect();
-        return (!joined.is_empty()).then(|| joined.join(" · "));
+        return (!joined.is_empty()).then(|| clean(&joined.join(" · "))).flatten();
     }
     clean(&field.display_value().with_unit(exif).to_string())
 }
@@ -242,5 +242,14 @@ mod tests {
         assert_eq!(clean("  \"x\"  "), Some("x".into()));
         assert_eq!(clean("\u{1}\u{2}"), None);
         assert_eq!(clean("   "), None);
+    }
+
+    #[test]
+    fn multipart_ascii_text_is_capped_after_joining() {
+        let parts = (0..100).map(|_| b"A".to_vec()).collect();
+        let e = exif(&[p(Tag::Copyright, Value::Ascii(parts))]);
+        let r = rows(&e);
+        let value = &find(&r, "copyright").value;
+        assert_eq!((value.chars().count(), value.ends_with('…')), (MAX_TEXT + 1, true));
     }
 }

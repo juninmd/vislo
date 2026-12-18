@@ -8,6 +8,8 @@ use std::path::Path;
 /// Ceiling for decoded pixels (RGBA, so about 600 MB): bigger files are refused, not attempted.
 const MAX_PIXELS: u64 = 150_000_000;
 pub const MAX_ALLOC: u64 = 1 << 30;
+/// Camera RAW containers are scanned in memory for their embedded preview; cap the whole-file read.
+const MAX_RAW_BYTES: u64 = 512 << 20;
 pub const TOO_LARGE: &str = "Image is too large";
 
 fn describe(e: ImageError) -> String {
@@ -114,14 +116,46 @@ fn decode_psd(path: &Path) -> Result<DynamicImage, String> {
         .ok_or_else(|| "PSD pixel buffer has the wrong size".to_string())
 }
 
+/// Decodes a JPEG already in memory (RAW preview or EXIF thumbnail) under the same limits as a file.
+fn decode_jpeg_limited(jpeg: &[u8]) -> Result<DynamicImage, String> {
+    let (w, h) = ImageReader::with_format(std::io::Cursor::new(jpeg), image::ImageFormat::Jpeg)
+        .into_dimensions()
+        .map_err(describe)?;
+    if u64::from(w).saturating_mul(u64::from(h)) > MAX_PIXELS {
+        return Err(TOO_LARGE.to_string());
+    }
+    let mut reader = ImageReader::with_format(std::io::Cursor::new(jpeg), image::ImageFormat::Jpeg);
+    let mut limits = Limits::default();
+    limits.max_alloc = Some(MAX_ALLOC);
+    reader.limits(limits);
+    reader.decode().map_err(describe)
+}
+
+fn read_raw(path: &Path) -> Result<Vec<u8>, String> {
+    read_raw_up_to(path, MAX_RAW_BYTES)
+}
+
+fn read_raw_up_to(path: &Path, max_bytes: u64) -> Result<Vec<u8>, String> {
+    let len = std::fs::metadata(path).map_err(|e| e.to_string())?.len();
+    if len > max_bytes {
+        return Err(TOO_LARGE.to_string());
+    }
+    let file = std::fs::File::open(path).map_err(|e| e.to_string())?;
+    let mut bytes = Vec::with_capacity(len as usize);
+    file.take(max_bytes + 1).read_to_end(&mut bytes).map_err(|e| e.to_string())?;
+    if bytes.len() as u64 > max_bytes {
+        return Err(TOO_LARGE.to_string());
+    }
+    Ok(bytes)
+}
+
 /// The embedded preview and the orientation stored beside it, for containers the EXIF reader
 /// cannot open directly (RAF, CRW, MRW, X3F ...).
 fn decode_raw_preview(path: &Path) -> Result<(DynamicImage, Option<u8>), String> {
-    let bytes = std::fs::read(path).map_err(|e| e.to_string())?;
+    let bytes = read_raw(path)?;
     let jpeg = raw::largest_embedded_jpeg(&bytes).ok_or("no embedded preview in this RAW file")?;
     let own = exif_info::read_bytes(jpeg).map(|e| exif_info::orientation(&e));
-    let img = image::load_from_memory_with_format(jpeg, image::ImageFormat::Jpeg)
-        .map_err(|e| e.to_string())?;
+    let img = decode_jpeg_limited(jpeg)?;
     Ok((img, own))
 }
 
@@ -190,12 +224,14 @@ pub fn load(path: &Path) -> Result<DynamicImage, String> {
         preview_orientation = own;
         img
     } else {
-        // The extra decoders ignore the reader's limits (ORA even opens with none), so size is checked from the header.
-        if EXTRA_EXTENSIONS.contains(&ext.as_str()) {
-            let (w, h) = open_reader(path, &ext).map_err(|e| e.to_string())?.into_dimensions().map_err(describe)?;
-            if u64::from(w) * u64::from(h) > MAX_PIXELS {
-                return Err(TOO_LARGE.to_string());
-            }
+        // Check the header for every format: MAX_ALLOC alone would let a huge low-bit-depth raster
+        // through (e.g. 200 MP grayscale is under 1 GiB), and the extra decoders ignore reader limits.
+        let (w, h) = open_reader(path, &ext)
+            .map_err(|e| e.to_string())?
+            .into_dimensions()
+            .map_err(describe)?;
+        if u64::from(w).saturating_mul(u64::from(h)) > MAX_PIXELS {
+            return Err(TOO_LARGE.to_string());
         }
         let mut reader = open_reader(path, &ext).map_err(|e| e.to_string())?;
         let mut limits = Limits::default();
@@ -234,7 +270,7 @@ pub fn load_fit(path: &Path, max_w: u32, max_h: u32) -> Result<DynamicImage, Str
 /// A RAW file is shown through its largest embedded JPEG, which modern cameras store at full resolution: a thumbnail
 /// of it gets the same reduced decode as a plain JPEG. `None` (preview missing or too small) leaves it to `load`.
 fn raw_preview_fit(path: &Path, max_w: u32, max_h: u32) -> Result<Option<DynamicImage>, String> {
-    let bytes = std::fs::read(path).map_err(|e| e.to_string())?;
+    let bytes = read_raw(path)?;
     let Some(jpeg) = raw::largest_embedded_jpeg(&bytes) else { return Ok(None) };
     // Same precedence as `load`: the RAW's own orientation, then the one stored beside the preview.
     let own = exif_info::read_bytes(jpeg).map(|e| exif_info::orientation(&e));
@@ -271,7 +307,7 @@ pub fn dimensions(path: &Path) -> Option<(u32, u32)> {
 /// The EXIF preview of a photo, rotated upright, as JPEG; `None` when the file has none.
 pub fn embedded_preview(path: &Path) -> Option<Vec<u8>> {
     let (exif, thumb) = exif_info::read_with_thumbnail(path)?;
-    let img = image::load_from_memory_with_format(&thumb, image::ImageFormat::Jpeg).ok()?;
+    let img = decode_jpeg_limited(&thumb).ok()?;
     crate::resize::to_jpeg(&upright(img, exif_info::orientation(&exif)), 85).ok()
 }
 
@@ -553,6 +589,45 @@ mod tests {
         psd.extend(50000u32.to_be_bytes());
         std::fs::write(dir.join("huge.psd"), psd).unwrap();
         assert_eq!(load(&dir.join("huge.psd")).unwrap_err(), TOO_LARGE);
+
+        // 200 MP RGB would fit under MAX_ALLOC, so only the header pixel cap refuses it.
+        let mut wide = Vec::new();
+        image::RgbImage::new(1, 1)
+            .write_to(&mut std::io::Cursor::new(&mut wide), image::ImageFormat::Png)
+            .unwrap();
+        wide[16..20].copy_from_slice(&20000u32.to_be_bytes());
+        wide[20..24].copy_from_slice(&10000u32.to_be_bytes());
+        let crc = crc32(&wide[12..29]);
+        wide[29..33].copy_from_slice(&crc.to_be_bytes());
+        std::fs::write(dir.join("wide.png"), &wide).unwrap();
+        assert_eq!(load(&dir.join("wide.png")).unwrap_err(), TOO_LARGE);
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    fn oversized_jpeg_header(w: u16, h: u16) -> Vec<u8> {
+        let mut jpeg = jpeg(8, 8);
+        let sof = jpeg
+            .windows(2)
+            .position(|w| w[0] == 0xFF && (0xC0..=0xC3).contains(&w[1]))
+            .expect("SOF marker");
+        jpeg[sof + 5..sof + 7].copy_from_slice(&h.to_be_bytes());
+        jpeg[sof + 7..sof + 9].copy_from_slice(&w.to_be_bytes());
+        jpeg
+    }
+
+    #[test]
+    fn embedded_jpeg_previews_respect_the_pixel_limit() {
+        assert_eq!(decode_jpeg_limited(&oversized_jpeg_header(20000, 10000)).unwrap_err(), TOO_LARGE);
+        assert!(decode_jpeg_limited(&jpeg(8, 8)).is_ok());
+    }
+
+    #[test]
+    fn raw_reads_are_capped_before_scanning() {
+        let dir = temp("rawcap");
+        let file = dir.join("huge.dng");
+        std::fs::write(&file, vec![0u8; 17]).unwrap();
+        assert_eq!(read_raw_up_to(&file, 16).unwrap_err(), TOO_LARGE);
+        assert_eq!(read_raw_up_to(&file, 17).unwrap().len(), 17);
         let _ = std::fs::remove_dir_all(dir);
     }
 
