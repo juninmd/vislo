@@ -92,7 +92,6 @@ pub(crate) fn decode_bytes(f: &[u8], max_pixels: u64) -> Result<DynamicImage, St
         let end = start.checked_add(size).filter(|e| *e <= f.len() && size >= 6).ok_or("corrupt FLI chunk")?;
         let mut d = Cur { d: &f[..end], p: c.p };
         let overdrawn = last_black.is_some_and(|b| n < b);
-        if kind == 13 && n > 0 { break }
         match kind {
             7 | 12 | 15 | 16 if overdrawn => {}
             4 => palette(&mut d, &mut pal, 0)?,
