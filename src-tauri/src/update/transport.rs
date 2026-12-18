@@ -68,6 +68,9 @@ pub(super) fn download_agent(src: &Source) -> ureq::Agent {
         .max_redirects_will_error(false)
         .timeout_connect(Some(src.timeouts.connect))
         .timeout_recv_response(Some(src.timeouts.inactivity))
+        // The receiver reports the stall first; this wakes the reader thread shortly after so it exits
+        // instead of staying blocked until the one-hour body backstop when the request is abandoned.
+        .timeout_per_read(Some(src.timeouts.inactivity + Duration::from_secs(1)))
         .timeout_recv_body(Some(BODY_BACKSTOP))
         .user_agent(USER_AGENT)
         .build()
