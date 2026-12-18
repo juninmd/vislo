@@ -9,14 +9,18 @@ const DELAY_MS = 160;
  */
 export class Sharpener {
   private timer = 0;
+  private generation = 0;
 
   cancel(): void {
     clearTimeout(this.timer);
+    this.generation++; // invalidates a decode already in flight
   }
 
   schedule(slide: Slide, path: string, stillCurrent: (s: Slide) => boolean): void {
     this.cancel();
+    const generation = this.generation;
     this.timer = window.setTimeout(async () => {
+      if (generation !== this.generation) return;
       const dpr = window.devicePixelRatio || 1;
       const box = slide.sharpBox(dpr);
       if (!box) return;
@@ -30,6 +34,7 @@ export class Sharpener {
       } catch {
         return;
       }
+      if (generation !== this.generation) return;
       const now = slide.sharpBox(dpr);
       if (stillCurrent(slide) && now && `${now.w}x${now.h}` === key) slide.setSharp(img, key);
     }, DELAY_MS);

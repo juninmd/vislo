@@ -121,7 +121,8 @@ export function bindInput(ctl: Controller): void {
   stage.addEventListener("pointercancel", end);
 
   addEventListener("keydown", (e) => {
-    if (e.altKey || e.metaKey || e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
+    const inField = e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement;
+    if (e.altKey || e.metaKey || (inField && e.key !== "Escape")) return;
     const k = e.key;
     // The gallery moves its own focus and keeps the arrows, letters and zoom keys for itself.
     if (ctl.galleryOpen() && !(e.ctrlKey || k === "g" || k === "G" || k === "Escape" || k === "F11")) return;
