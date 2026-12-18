@@ -30,10 +30,24 @@ export class ImageCache {
       }
       const loaded: Loaded = {
         img,
-        ready: early?.ready ?? img.decode().then(() => true, () => false),
+        ready: Promise.resolve(false),
         settled: false,
       };
-      void loaded.ready.then(() => (loaded.settled = true));
+      loaded.ready = (early?.ready ?? img.decode())
+        .then(
+          () => true,
+          () => false,
+        )
+        .then((ok) => {
+          loaded.settled = true;
+          // A failed decode can be transient (file still being written, a share reconnecting):
+          // drop it so the next visit retries instead of replaying the error while in the window.
+          if (!ok && this.entries.get(index) === loaded) {
+            img.src = "";
+            this.entries.delete(index);
+          }
+          return ok;
+        });
       entry = loaded;
       this.entries.set(index, loaded);
     }
@@ -56,7 +70,9 @@ export class ImageCache {
     const set = new Set(keep);
     for (const [index, { img }] of this.entries) {
       if (!set.has(index)) {
-        img.src = "";
+        // An image still on stage (current or animating out) must keep painting; without the
+        // cache reference it is collected as soon as the slide leaves the DOM.
+        if (!img.isConnected) img.src = "";
         this.entries.delete(index);
       }
     }

@@ -36,6 +36,13 @@ export const withFullscreen = <T>(task: (on: boolean) => Promise<T>): Promise<T>
 
 export const toggleMaximized = (natural: Box | null): Promise<boolean> => api.toggleMaximized(natural?.w ?? null, natural?.h ?? null);
 
+/** Leaves fullscreen if it is still on, else closes; serialized with every other fullscreen request. */
+export const exitFullscreenOrClose = (): Promise<void> =>
+  withFullscreen(async (on) => {
+    if (on) await api.setFullscreen(false);
+    else await win.close();
+  });
+
 /** Drags the window by the top bar; a maximized window stays put. */
 export async function dragWindow(): Promise<void> {
   if (!(await win.isMaximized()) && !(await win.isFullscreen())) await win.startDragging();
