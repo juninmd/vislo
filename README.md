@@ -212,8 +212,8 @@ $ node scripts/check-commits.mjs --message "docs: update README and AGENTS.md"
 ✓ 1 commit message(s) follow Conventional Commits
 
 $ npm test
- Test Files  14 passed (14)
-      Tests  125 passed (125)
+ Test Files  31 passed (31)
+      Tests  229 passed (229)
 ```
 
 ## Arquitetura
@@ -224,25 +224,31 @@ flowchart LR
         main["main.ts"] --> i18n["i18n/: 14 idiomas"]
         main --> viewer["viewer.ts, zoom.ts, slide.ts, anim.ts"]
         main --> filmstrip["filmstrip.ts"]
+        main --> gallery["gallery.ts"]
         main --> panel["settings-panel.ts, info.ts, info-rows.ts"]
         main --> upd["update.ts"]
         viewer --> api["api.ts"]
         filmstrip --> api
+        gallery --> api
         panel --> api
         upd --> api
     end
-    subgraph Core["Backend Rust (src-tauri/src/)"]
+    subgraph Core["Core Rust (src-tauri/vislo-core/src/)"]
+        decode["decode.rs, raw.rs, resize.rs"] --> codecs["codecs.rs: JPEG XL, JPEG 2000, SVG"]
+        decode --> jpegs["jpeg_scaled.rs: JPEG em 1/2, 1/4, 1/8"]
+        meta["exif_info.rs, metadata.rs: painel de informações"]
+        thumbs["thumbs.rs: cache de miniaturas"]
+    end
+    subgraph Backend["Backend Rust (src-tauri/src/)"]
         lib["lib.rs: comandos IPC"] --> album["album.rs: pasta e ordenação"]
         lib --> settings["settings.rs: settings.json"]
         lib --> assoc["assoc.rs: associações HKCU"]
-        lib --> update["update.rs: releases e SHA256"]
+        lib --> update["update/: releases e SHA256"]
         scheme["scheme.rs: rotas vislo:// (/o, /c, /t, /v, /f)"] --> paths["paths.rs: Allowed::resolve"]
         scheme --> pool["pool.rs: workers LIFO"]
-        pool --> decode["decode.rs, raw.rs, resize.rs"]
-        decode --> codecs["codecs.rs: JPEG XL, JPEG 2000, SVG"]
-        decode --> jpegs["jpeg_scaled.rs: JPEG em 1/2, 1/4, 1/8"]
-        lib --> meta["exif_info.rs, metadata.rs: painel de informações"]
-        pool --> thumbs["thumbs.rs: cache de miniaturas"]
+        pool --> decode
+        lib --> meta
+        pool --> thumbs
         splash["splash/: primeira tela nativa"]
     end
     api -- "invoke (IPC)" --> lib
@@ -367,7 +373,7 @@ O app não lê variáveis de ambiente.
 
 ## Desenvolvimento
 
-Requer Node 20+ (o CI usa Node 22), Rust stable e os
+Requer Node 20.19+ ou 22.12+ (o CI usa Node 22), Rust stable e os
 [pré-requisitos do Tauri](https://tauri.app/start/prerequisites/) para Windows (WebView2, MSVC build tools).
 
 ```sh
@@ -375,9 +381,9 @@ npm install                                     # também instala o hook commit-
 npm test                                        # testes unitários do frontend e das ferramentas de release (vitest)
 npm run build                                   # tsc --noEmit + vite build
 pwsh scripts/ci-local.ps1                       # tudo o que o pipeline de CI roda
-cargo test --manifest-path src-tauri/Cargo.toml # testes do backend
-cargo clippy --manifest-path src-tauri/Cargo.toml -- -D warnings
-cargo test --manifest-path src-tauri/Cargo.toml --profile devrel bench_ -- --ignored --nocapture   # benchmark de decodificação (ver BENCHMARK.md)
+cargo test --workspace --manifest-path src-tauri/Cargo.toml # testes do backend
+cargo clippy --workspace --manifest-path src-tauri/Cargo.toml -- -D warnings
+cargo test --workspace --manifest-path src-tauri/Cargo.toml --profile devrel bench_ -- --ignored --nocapture   # benchmark de decodificação (ver BENCHMARK.md)
 npm run tauri dev                               # frontend com hot reload, estado vazio (solte um arquivo)
 npm run tauri build                             # instalador NSIS com associações de arquivo de imagem
 npm run screenshots                             # regenera assets/screenshots (Chromium headless, backend simulado)
@@ -391,7 +397,7 @@ cargo build --profile devrel --features tauri/custom-protocol --manifest-path sr
 ```
 
 Fotos para teste manual (EXIF, rotacionadas, PSD, RAW) podem ser geradas com
-`VISLO_FIXTURES=<dir> cargo test --manifest-path src-tauri/Cargo.toml write_fixtures -- --ignored`.
+`VISLO_FIXTURES=<dir> cargo test --workspace --manifest-path src-tauri/Cargo.toml write_fixtures -- --ignored`.
 
 O app não lê variáveis de ambiente para configuração; `VISLO_FIXTURES` só é usada por esse teste.
 
@@ -403,9 +409,11 @@ O app não lê variáveis de ambiente para configuração; `VISLO_FIXTURES` só 
 | `release.yml` (`release`) | push em `main` | roda o `ci`, calcula a versão, constrói instalador e exe portátil, escreve `SHA256SUMS.txt`, commita `chore(release)`, tagueia e publica a release |
 | `validate.yml` (`Validate`) | pull request e push em `main` | validação reutilizável de `juninmd/base-actions` (`reusable-validate.yml`) |
 | `security.yml` (`Security Scan`) | push em `main`, manual e semanal (domingo 00:00 UTC) | varredura de segurança reutilizável de `juninmd/base-actions` (`reusable-security-scan.yml`) |
+| `bench.yml` (`bench`) | pull request que mexe em `bench.rs` ou no workflow, e manual | benchmarks informativos no `windows-latest`; publica os tempos no resumo e nunca reprova o build |
+| `sast.yml` (`SAST`) | push em `main`/`master` e manual | análise estática reutilizável de `juninmd/base-actions` (`reusable-sast.yml`, `fail-semgrep: false`) |
 
-As actions de terceiros estão fixadas por SHA de commit, com a versão em comentário; o Dependabot
-(`.github/dependabot.yml`) atualiza esses SHAs. Os jobs têm `timeout-minutes`, exceto os que chamam workflows
+As actions de terceiros estão fixadas por SHA de commit, com a versão em comentário; os SHAs são atualizados à mão
+(o Dependabot está desativado neste repositório). Os jobs têm `timeout-minutes`, exceto os que chamam workflows
 reutilizáveis, onde o GitHub não aceita o campo e o limite vem do workflow chamado.
 
 ## Contribuindo

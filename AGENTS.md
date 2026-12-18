@@ -45,7 +45,7 @@ Vislo is a desktop image viewer: a Tauri 2 app with a TypeScript frontend (no fr
 - CI gates on PRs: `ci` (`commits`, `check`, `audit`, `actionlint`) and `Validate`. `Security Scan` runs on `main` and weekly. `Validate` and `Security Scan` are reusable workflows from `juninmd/base-actions`.
 - `release.yml` calls `ci`, so the `audit` gate blocks releases too. A new advisory stops the next release until the dependency is upgraded, or until a reviewed ignore with a reason and expiry is added to `.cargo/audit.toml`. Never delete the gate to ship.
 - Third-party actions are pinned by commit SHA with a `# vX.Y.Z` comment. `dtolnay/rust-toolchain` is pinned to a branch-head SHA that automation does not track: refresh it by hand. `actionlint` is pinned to 1.7.12.
-- The README says Dependabot (`.github/dependabot.yml`) bumps the action SHAs, but that file is absent from this tree. Until it is restored, bump SHAs by hand.
+- Dependabot is disabled at the owner's request: refresh third-party action SHAs (including `dtolnay/rust-toolchain`) by hand.
 - Every job sets `timeout-minutes`. Jobs that call a reusable workflow cannot set it (GitHub rejects the key); the limit lives in the called workflow.
 
 <!-- base-actions-main-policy -->
