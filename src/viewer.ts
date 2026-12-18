@@ -128,12 +128,19 @@ export class Viewer implements Controller {
    * was asked for before any navigation made while it ran, so positions are found again by path.
    */
   refresh(album: Album): void {
-    const { index, wanted } = relocate(this.album?.files ?? [], album, this.index, this.target);
+    const shown = this.index;
+    const oldStamp = this.album?.file_stamps?.[shown];
+    const { index, wanted } = relocate(this.album?.files ?? [], album, shown, this.target);
+    const rewritten = oldStamp !== undefined && album.file_stamps?.[index] !== oldStamp;
     if (this.target !== this.index) this.seq++; // a decode in flight holds a position in the old list
     this.adopt({ ...album, index });
     if (wanted >= 0) {
       this.target = wanted;
       void this.show(wanted, wanted > index ? 1 : -1, { kind: "slide" });
+      return;
+    }
+    if (rewritten) {
+      void this.show(index, 1, { kind: "none" }); // the displayed file was overwritten in place
       return;
     }
     this.updateHud(this.album!, index);
@@ -405,8 +412,7 @@ export class Viewer implements Controller {
       if (panel.classList.contains("show")) panel.classList.remove("show");
       else if (this.info.visible) this.info.close();
       else if (this.slideshow.running) this.slideshow.stop();
-      else if (await chrome.isFullscreen()) await chrome.toggleFullscreen();
-      else await chrome.closeWindow();
+      else await chrome.exitFullscreenOrClose();
     })();
   }
 

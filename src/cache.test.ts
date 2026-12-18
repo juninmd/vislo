@@ -10,6 +10,7 @@ class FakeImage {
   static all: FakeImage[] = [];
   decoding = "";
   draggable = true;
+  isConnected = false;
   src = "";
   naturalWidth = 0;
   naturalHeight = 0;
@@ -51,6 +52,20 @@ describe("ImageCache", () => {
     const entry = cache.get(0);
     expect(await entry.ready).toBe(false);
     expect(entry.settled).toBe(true);
+    expect(entry.img.src).toBe("");
+  });
+
+  it("retries a failed decode on the next visit instead of caching the failure", async () => {
+    const cache = make();
+    FakeImage.failDecode = true;
+    const failed = cache.get(0);
+    expect(await failed.ready).toBe(false);
+    FakeImage.failDecode = false;
+    const retried = cache.get(0);
+    expect(retried).not.toBe(failed);
+    expect(retried.img).not.toBe(failed.img);
+    expect(await retried.ready).toBe(true);
+    expect(retried.settled).toBe(true);
   });
 
   it("takes over a picture already preloaded at boot instead of loading it again", async () => {
@@ -80,6 +95,15 @@ describe("ImageCache", () => {
     expect(kept.img.src).not.toBe("");
     expect(cache.get(1)).toBe(kept);
     expect(cache.get(2)).not.toBe(dropped); // re-created on demand
+  });
+
+  it("keeps a displayed image painted when its cache entry is evicted", () => {
+    const cache = make();
+    const outgoing = cache.get(1);
+    (outgoing.img as unknown as FakeImage).isConnected = true; // still on stage during a transition
+    cache.retain([]);
+    expect(outgoing.img.src).not.toBe("");
+    expect(cache.get(1)).not.toBe(outgoing);
   });
 
   it("clear releases everything", () => {
