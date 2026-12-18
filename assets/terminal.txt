@@ -1,10 +1,20 @@
 $ npm test
-> vislo@0.5.0 test
+
+> vislo@0.13.25 test
 > vitest run
- RUN  v5.0.5 <repo>
- Test Files  14 passed (14)
-      Tests  125 passed (125)
-   Duration  723ms (transform 46%, import 32%, tests 14%, worker 7%)
+
+
+ RUN  v5.1.2 <repo>
+
+
+ Test Files  31 passed (31)
+      Tests  229 passed (229)
+   Start at  08:54:48
+   Duration  766ms (tests 34%, import 29%, transform 28%, worker 9%)
+
+    Isolate  31 workers spawned · ~104ms startup each (spawn + environment, per file)
+             at least ~357ms faster with isolate: false — reuses workers across files instead of one per file
+
 
 $ node scripts/check-commits.mjs --message "docs: update README and AGENTS.md"
 ✓ 1 commit message(s) follow Conventional Commits
