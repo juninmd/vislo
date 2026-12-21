@@ -9,6 +9,10 @@ on:
       - .github/workflows/bench.yml
   workflow_dispatch:
 
+concurrency:
+  group: bench-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 

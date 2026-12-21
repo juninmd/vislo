@@ -5,6 +5,10 @@ on:
   workflow_dispatch:
   workflow_call: # the release workflow runs the same checks on main before it publishes
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 

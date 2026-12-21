@@ -407,14 +407,23 @@ O app não lê variáveis de ambiente para configuração; `VISLO_FIXTURES` só 
 |---|---|---|
 | `ci.yml` (`ci`) | pull request, manual e chamado pelo release | job `commits`: título do PR e cada commit seguem Conventional Commits; job `check` (Windows): `npm ci`, `npm test`, `npm run build`, `cargo test`, `cargo clippy -D warnings`; job `audit` (Ubuntu): `cargo audit` no `Cargo.lock` (reprova vulnerabilidade conhecida; avisos de manutenção não reprovam) e `npm audit --omit=dev --audit-level=high`; job `actionlint` (Ubuntu): lint dos workflows |
 | `release.yml` (`release`) | push em `main` | roda o `ci`, calcula a versão, constrói instalador e exe portátil, escreve `SHA256SUMS.txt`, commita `chore(release)`, tagueia e publica a release |
-| `validate.yml` (`Validate`) | pull request e push em `main` | validação reutilizável de `juninmd/base-actions` (`reusable-validate.yml`) |
-| `security.yml` (`Security Scan`) | push em `main`, manual e semanal (domingo 00:00 UTC) | varredura de segurança reutilizável de `juninmd/base-actions` (`reusable-security-scan.yml`) |
+| `validate.yml` (`Validate`) | pull request e push em `main` | validação reutilizável de `juninmd/base-actions` (`reusable-validate.yml@main`) |
+| `security.yml` (`Security Scan`) | push em `main`, manual e semanal (domingo 00:00 UTC) | varredura de segurança reutilizável de `juninmd/base-actions` (`reusable-security-scan.yml@main`) |
+| `sast.yml` (`SAST`) | push em `main`/`master` e manual | análise estática reutilizável de `juninmd/base-actions` (`reusable-sast.yml@main`, `fail-semgrep: false`) |
+| `comments-scan.yml` (`Comments Scan`) | comentários, issues, reviews e comentários de review (criação/edição), e manual | varredura reutilizável de segredos em issues, PRs, reviews e comentários de `juninmd/base-actions` (`reusable-comments-scan.yml@main`); sem agendamento próprio, só eventos e `workflow_dispatch` |
 | `bench.yml` (`bench`) | pull request que mexe em `bench.rs` ou no workflow, e manual | benchmarks informativos no `windows-latest`; publica os tempos no resumo e nunca reprova o build |
-| `sast.yml` (`SAST`) | push em `main`/`master` e manual | análise estática reutilizável de `juninmd/base-actions` (`reusable-sast.yml`, `fail-semgrep: false`) |
+
+Os guardrails de CI e segurança vêm dos reusable workflows de `juninmd/base-actions@main`: `validate` (build, testes,
+lint e auditoria em PR/push), `security` (segredos no histórico git), `sast` (TruffleHog, Trivy, Semgrep e zizmor no
+filesystem atual) e `comments-scan` (segredos em issues, PRs, reviews e comentários). O release é próprio deste
+repositório (`release.yml`), com versão derivada de Conventional Commits — não há Release Drafter. Os workflows declaram
+`permissions` mínimas no topo, usam `concurrency` nos fluxos de PR e definem `timeout-minutes` nos jobs; o único `cron`
+é a varredura semanal de segurança já existente.
 
 As actions de terceiros estão fixadas por SHA de commit, com a versão em comentário; os SHAs são atualizados à mão
-(o Dependabot está desativado neste repositório). Os jobs têm `timeout-minutes`, exceto os que chamam workflows
-reutilizáveis, onde o GitHub não aceita o campo e o limite vem do workflow chamado.
+(o Dependabot está desativado neste repositório). As chamadas a `juninmd/base-actions` usam `@main`. Os jobs têm
+`timeout-minutes`, exceto os que chamam workflows reutilizáveis, onde o GitHub não aceita o campo e o limite vem do
+workflow chamado.
 
 ## Contribuindo
 
