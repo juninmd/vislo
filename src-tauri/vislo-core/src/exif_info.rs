@@ -180,12 +180,12 @@ pub fn info(path: &Path) -> Info {
         format: format_name(path),
         ..Info::default()
     };
-    if let Some(((w, h), color)) = header(path) {
-        (info.width, info.height) = (Some(w), Some(h));
-        info.color = Some(color_label(color));
-    } else if let Ok((w, h)) = image::image_dimensions(path) {
-        (info.width, info.height) = (Some(w), Some(h));
-    }
+    let header = header(path);
+    // Upright, as the picture is shown. A RAW header describes its small preview, not the picture, so it gives no size.
+    let size = crate::decode::dimensions(path)
+        .or_else(|| header.map(|(size, _)| size).filter(|_| !crate::decode::is_raw(&crate::decode::ext(path))));
+    (info.width, info.height) = size.unzip();
+    info.color = header.map(|(_, color)| color_label(color));
     let Some(exif) = read(path) else { return info };
     info.rows = crate::metadata::rows(&exif);
     info
@@ -256,6 +256,18 @@ pub mod tests {
             None,
         ));
         assert_eq!(orientation(&none), 1);
+    }
+
+    #[test]
+    fn the_info_panel_gives_the_size_the_picture_is_shown_at() {
+        let mut jpeg = Vec::new();
+        image::codecs::jpeg::JpegEncoder::new(&mut jpeg).encode(&[90; 40 * 20], 40, 20, image::ExtendedColorType::L8).unwrap();
+        let turned = tiff_block(&[field(Tag::Orientation, In::PRIMARY, Value::Short(vec![6]))], None);
+        let path = std::env::temp_dir().join(format!("vislo-info-size-{}.jpg", std::process::id()));
+        std::fs::write(&path, jpeg_with_exif(&jpeg, &turned)).unwrap();
+        let got = info(&path);
+        assert_eq!((got.width, got.height), (Some(20), Some(40)), "a portrait photo must not read 40 x 20");
+        let _ = std::fs::remove_file(&path);
     }
 
     #[test]

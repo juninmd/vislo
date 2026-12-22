@@ -15,11 +15,13 @@ const app = document.getElementById("app")!;
 
 let opening = 0; // the newest open wins, even when an older listing (a slow share) answers last
 
-async function open(viewer: Viewer, path: string, listing: Promise<Album> = openPath(path)): Promise<void> {
+/** `sync` opens a neighbour of a deleted picture: the user did not ask for it, so an open gallery stays. */
+async function open(viewer: Viewer, path: string, listing: Promise<Album> = openPath(path), sync = false): Promise<void> {
   const ticket = ++opening;
   try {
     const album = await listing;
     if (ticket !== opening) return;
+    if (!sync) viewer.closeGallery();
     await viewer.load(album);
   } catch (err) {
     if (ticket !== opening) return;
@@ -47,10 +49,10 @@ async function boot(): Promise<void> {
       if (s.language !== current.language) void setLanguage(s.language);
       viewer.applySettings((current = s));
     },
-    (t) => viewer.notify(t),
+    viewer.notify,
     () => viewer.currentSettings(),
   );
-  const updater = new Updater(document.getElementById("update")!, (t) => viewer.notify(t), () => current.check_updates);
+  const updater = new Updater(document.getElementById("update")!, viewer.notify, () => current.check_updates);
   document.getElementById("btn-update-check")!.addEventListener("click", () => void updater.check(true));
   getVersion().then(
     (v) => (document.getElementById("s-version")!.textContent = `Vislo ${v}`),
@@ -60,12 +62,12 @@ async function boot(): Promise<void> {
   document.getElementById("btn-assoc")!.addEventListener("click", async () => {
     try {
       await registerAssociations();
-      viewer.notify(t("msg.registered"));
+      viewer.notify(t("msg.registered"), true);
     } catch (err) {
       viewer.notify(String(err));
     }
   });
-  bindFolderSync(viewer, (p) => open(viewer, p));
+  bindFolderSync(viewer, (p) => open(viewer, p, undefined, true));
 
   let opened: Promise<void> | undefined;
   if (initial && listing) opened = open(viewer, initial, listing);

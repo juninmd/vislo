@@ -25,12 +25,18 @@ export function preloadWindow(index: number, len: number, dir: Dir, ahead = 4, b
   return out.filter((i) => i >= 0 && i < len);
 }
 
+/** A pause this long ends a gesture: what is left of it must not add up with the next one. */
+const GESTURE_GAP_MS = 1000;
+
 /** Turns raw wheel deltas into whole navigation steps; trackpads emit many small deltas. */
 export class WheelAccumulator {
   private sum = 0;
+  private last = 0;
   constructor(private readonly threshold = 60) {}
 
-  push(delta: number): number {
+  push(delta: number, now = performance.now()): number {
+    if (now - this.last > GESTURE_GAP_MS) this.sum = 0;
+    this.last = now;
     this.sum += delta;
     const steps = Math.trunc(this.sum / this.threshold);
     this.sum -= steps * this.threshold;

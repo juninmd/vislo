@@ -68,7 +68,7 @@ reabre arquivos em dezenas de milissegundos. O escopo é pequeno de propósito: 
 * **Galeria** (`G`): todas as imagens da pasta numa grade; o tamanho das miniaturas (controle deslizante, `Ctrl`+roda ou
   `+` `-`) e o recorte quadrado ou proporção original são ajustáveis e lembrados. Setas, `Home`/`End`, `PgUp`/`PgDn` e
   `Enter` navegam; as miniaturas carregam sob demanda, então pastas enormes continuam leves.
-* **Menu do botão direito:** copiar, abrir, mostrar na pasta, abrir com, **definir como papel de parede**, **definir como
+* **Menu do botão direito** (na galeria, vale para a miniatura clicada): copiar, abrir, mostrar na pasta, abrir com, **definir como papel de parede**, **definir como
   tela de bloqueio**, **imprimir** (`Ctrl+P`, diálogo de impressão do sistema, qualquer formato) e **compartilhar**
   (painel de compartilhamento do Windows). Formatos que o Windows não lê (WebP, HEIC, PSD…) são convertidos para PNG antes.
 * **Sempre sincronizado:** arquivos criados ou apagados no Explorer aparecem quando a janela recupera o foco;
@@ -344,7 +344,7 @@ node scripts/release.mjs plan                       # a versão que o próximo p
 | `I` | painel de informações |
 | `S` / `F5` | apresentação de slides |
 | `F` / `F11` | tela cheia (a barra sem moldura tem um único botão maximizar/restaurar, que também sai da tela cheia) |
-| `Esc` | fecha painéis, para a apresentação, sai da tela cheia e, por fim, fecha |
+| `Esc` | para a apresentação, fecha painéis, sai da tela cheia e, por fim, fecha (um passo por toque; segurar não encadeia) |
 
 ## Por que é rápido
 

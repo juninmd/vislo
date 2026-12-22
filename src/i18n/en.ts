@@ -56,6 +56,7 @@ export const en = {
   "panel.autoUpdate": "Check for updates automatically",
   "panel.checkUpdate": "Check for updates",
   "panel.defaultFor": "Default viewer for",
+  "panel.optIn": "(opt in)",
 
   "menu.copy": "Copy image",
   "menu.reveal": "Show in folder",

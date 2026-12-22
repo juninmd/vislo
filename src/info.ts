@@ -1,12 +1,19 @@
 import { fileInfo, type Info } from "./api";
 import { buildGroups } from "./info-rows";
+import type { Box } from "./zoom";
 import { currentLanguage, t } from "./i18n";
 
 /** Side panel with file facts and EXIF, grouped; a click on a value copies it. */
 export class InfoPanel {
   private token = 0;
+  private info: Info | null = null;
+  private path = "";
 
-  constructor(private readonly el: HTMLElement) {}
+  /** `pixels` is the size of a picture on screen, for the many formats whose header the backend does not read. */
+  constructor(
+    private readonly el: HTMLElement,
+    private readonly pixels: (path: string) => Box | null,
+  ) {}
 
   get visible(): boolean {
     return this.el.classList.contains("show");
@@ -15,6 +22,17 @@ export class InfoPanel {
   toggle(path: string | null): void {
     const on = this.el.classList.toggle("show");
     if (on && path) void this.load(path);
+  }
+
+  /** Opens on `path`, or moves to it when already open. */
+  show(path: string): void {
+    this.el.classList.add("show");
+    void this.load(path);
+  }
+
+  /** The picture on screen has just finished decoding: fills in a size that was not known before. */
+  sized(path: string): void {
+    if (this.visible && this.info && this.path === path && this.info.width === null) this.render(this.info, path);
   }
 
   close(): void {
@@ -36,6 +54,14 @@ export class InfoPanel {
       return;
     }
     if (mine !== this.token) return; // a newer image was requested meanwhile
+    this.render(info, path);
+  }
+
+  private render(facts: Info, path: string): void {
+    this.info = facts;
+    this.path = path;
+    const shown = facts.width === null ? this.pixels(path) : null;
+    const info = shown ? { ...facts, width: shown.w, height: shown.h } : facts;
     const fmt = new Intl.DateTimeFormat(currentLanguage(), { dateStyle: "medium", timeStyle: "short" });
     const groups = buildGroups(info, t, (ms) => fmt.format(ms));
     this.el.replaceChildren(

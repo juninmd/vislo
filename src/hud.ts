@@ -24,9 +24,16 @@ export class Hud {
     this.q("#caption").textContent = name;
   }
 
-  toast(text: string): void {
+  /** Forgets the picture: the empty screen must not name one. */
+  clearPicture(): void {
+    for (const sel of ["#name", "#dims", "#count", "#caption"]) this.q(sel).textContent = "";
+  }
+
+  /** `ok` marks a confirmation: only problems get the warning colours. */
+  toast(text: string, ok = false): void {
     const el = this.q("#msg");
     el.textContent = text;
+    el.classList.toggle("ok", ok);
     el.classList.add("show");
     clearTimeout(this.timers.msg);
     this.timers.msg = window.setTimeout(() => el.classList.remove("show"), MSG_MS);

@@ -9,7 +9,8 @@ export type Shrunk = { w: number; h: number } | null;
 
 interface Host {
   path(): string | null;
-  notify(text: string): void;
+  /** `ok` marks a confirmation, as opposed to a problem. */
+  notify(text: string, ok?: boolean): void;
 }
 
 /**
@@ -34,8 +35,8 @@ export class Commands {
     private readonly open: (path: string) => Promise<void>,
   ) {}
 
-  async run(command: Command): Promise<void> {
-    const path = this.host.path();
+  /** Acts on `path`, by default the picture on screen. */
+  async run(command: Command, path = this.host.path()): Promise<void> {
     try {
       if (command === "open") {
         if (this.picking) return;
@@ -46,17 +47,17 @@ export class Commands {
         return;
       } else if (command === "copy") {
         const shrunk = await copyPicture(path, copyImage, copyFromPage, isPageCopy);
-        this.host.notify(shrunk ? t("msg.copiedDownscaled", { w: shrunk.w, h: shrunk.h }) : t("msg.copied"));
+        this.host.notify(shrunk ? t("msg.copiedDownscaled", { w: shrunk.w, h: shrunk.h }) : t("msg.copied"), true);
       } else if (command === "reveal") {
         await revealInFolder(path);
       } else if (command === "openWith") {
         await openWith(path);
       } else if (command === "wallpaper") {
         await setWallpaper(path);
-        this.host.notify(t("msg.wallpaperSet"));
+        this.host.notify(t("msg.wallpaperSet"), true);
       } else if (command === "lockScreen") {
         await setLockScreen(path);
-        this.host.notify(t("msg.lockScreenSet"));
+        this.host.notify(t("msg.lockScreenSet"), true);
       } else if (command === "print") {
         await printPicture(srcFor(path));
       } else {

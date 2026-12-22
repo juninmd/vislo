@@ -57,6 +57,7 @@ export default {
   "panel.autoUpdate": "Automatycznie sprawdzaj aktualizacje",
   "panel.checkUpdate": "Sprawdź aktualizacje",
   "panel.defaultFor": "Domyślna przeglądarka dla",
+  "panel.optIn": "(opcja)",
 
   "menu.copy": "Kopiuj obraz",
   "menu.reveal": "Pokaż w folderze",

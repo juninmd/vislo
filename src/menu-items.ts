@@ -3,8 +3,8 @@ import type { MenuEntry } from "./context-menu";
 import { t } from "./i18n";
 
 export interface MenuActions {
-  command(command: Command): void;
-  toggleInfo(): void;
+  command(command: Command, path?: string): void;
+  toggleInfo(path?: string): void;
   toggleSlideshow(): void;
   toggleStrip(): void;
   toggleGallery(): void;
@@ -12,9 +12,12 @@ export interface MenuActions {
   toggleSettings(): void;
 }
 
-/** The right-click menu; file actions are greyed out until a picture is open. */
-export function menuItems(a: MenuActions, hasPicture: boolean): MenuEntry[] {
-  const file = (label: string, command: Command, hint?: string): MenuEntry => ({ label, hint, disabled: !hasPicture, run: () => a.command(command) });
+/**
+ * The right-click menu; file actions are greyed out until a picture is open. `path` is the gallery thumbnail that was
+ * clicked; without it the actions are about the picture on screen.
+ */
+export function menuItems(a: MenuActions, hasPicture: boolean, path?: string): MenuEntry[] {
+  const file = (label: string, command: Command, hint?: string): MenuEntry => ({ label, hint, disabled: !hasPicture, run: () => a.command(command, path) });
   return [
     file(t("menu.copy"), "copy", "Ctrl+C"),
     { label: t("action.open"), hint: "O", run: () => a.command("open") },
@@ -26,7 +29,7 @@ export function menuItems(a: MenuActions, hasPicture: boolean): MenuEntry[] {
     file(t("menu.print"), "print", "Ctrl+P"),
     file(t("menu.share"), "share"),
     "separator",
-    { label: t("hud.info"), hint: "I", disabled: !hasPicture, run: () => a.toggleInfo() },
+    { label: t("hud.info"), hint: "I", disabled: !hasPicture, run: () => a.toggleInfo(path) },
     { label: t("hud.slideshow"), hint: "S", disabled: !hasPicture, run: () => a.toggleSlideshow() },
     { label: t("hud.filmstrip"), hint: "T", disabled: !hasPicture, run: () => a.toggleStrip() },
     { label: t("hud.gallery"), hint: "G", disabled: !hasPicture, run: () => a.toggleGallery() },

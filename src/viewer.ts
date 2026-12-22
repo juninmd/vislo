@@ -63,7 +63,7 @@ export class Viewer implements Controller {
     this.stage = this.q("#stage");
     this.hud = new Hud(app);
     this.zoom = new ZoomControls(() => this.current, this.hud);
-    this.commands = new Commands({ path: () => this.album?.files[this.index] ?? null, notify: (t) => this.notify(t) }, open);
+    this.commands = new Commands({ path: () => this.album?.files[this.index] ?? null, notify: (t, ok) => this.notify(t, ok) }, open);
     this.menu = new ContextMenu(this.q("#ctxmenu"));
     this.strip = new Filmstrip(this.q("#strip"), {
       select: (i) => this.jumpTo(i),
@@ -80,7 +80,9 @@ export class Viewer implements Controller {
       save: (size, square) => this.saveGallery(size, square),
     });
     this.hover = new HoverPreview(this.q("#hover"));
-    this.info = new InfoPanel(this.q("#info"));
+    this.info = new InfoPanel(this.q("#info"), (path) =>
+      path === this.album?.files[this.index] ? (this.current?.pixels() ?? null) : null,
+    );
     const fullscreen = slideshowFullscreen();
     this.slideshow = new Slideshow({
       displayMs: () => this.settings.slideshow_display_ms,
@@ -152,10 +154,28 @@ export class Viewer implements Controller {
     this.seq++; // a decode still in flight must not repaint or reopen the window
     this.slideshow.stop();
     this.cache.clear();
+    this.clear();
+    this.firstShow = true;
+  }
+
+  /** Takes the picture and everything about it off the page. */
+  private clear(): void {
     this.stage.replaceChildren();
     this.current = this.album = null;
     this.gallery.close();
-    this.firstShow = true;
+    this.info.close();
+    this.strip.build([], 0);
+    this.hud.clearPicture();
+  }
+
+  /** The last picture of the folder was deleted: back to the opening screen instead of showing a file that is gone. */
+  gone(): void {
+    this.seq++;
+    this.slideshow.stop();
+    this.cache.clear();
+    this.clear();
+    void chrome.setTitle("Vislo");
+    this.showEmpty();
   }
 
   /** The settings as the page last saved them: the settings panel starts from these, never from a stale copy. */
@@ -183,7 +203,7 @@ export class Viewer implements Controller {
   }
 
   showEmpty = (): void => this.app.classList.add("empty");
-  notify = (text: string): void => this.hud.toast(text);
+  notify = (text: string, ok = false): void => this.hud.toast(text, ok);
 
   applySettings(s: Settings): void {
     this.settings = s;
@@ -269,6 +289,7 @@ export class Viewer implements Controller {
     if (slide === this.current) {
       this.updateHud(this.album!, this.index); // the size is only known now
       this.scheduleSharp();
+      this.info.sized(path);
     }
   }
 
@@ -352,8 +373,9 @@ export class Viewer implements Controller {
   zoomFit = (): void => this.zoom.fit();
   toggleActual = (cx: number, cy: number): void => this.zoom.toggleActual(cx, cy);
   rotate = (dir: 1 | -1): void => this.zoom.rotate(dir);
-  command = (command: Command): void => void this.commands.run(command);
-  showMenu = (x: number, y: number): void => this.menu.show(x, y, menuItems(this, this.album !== null));
+  command = (command: Command, path?: string): void => void this.commands.run(command, path);
+  showMenu = (x: number, y: number, target: EventTarget | null): void =>
+    this.menu.show(x, y, menuItems(this, this.album !== null, this.gallery.pathAt(target) ?? undefined));
 
   private scheduleSharp(): void {
     const slide = this.current;
@@ -368,7 +390,18 @@ export class Viewer implements Controller {
     else this.hover.show(path, rect);
   }
 
+  /**
+   * Nothing but the picture is visible in a slideshow, so asking for a panel ends it. True when the panel was already
+   * open underneath: it is back on screen now and must not be toggled away.
+   */
+  private leaveShow(wasOpen: boolean): boolean {
+    if (!this.slideshow.running) return false;
+    this.slideshow.stop();
+    return wasOpen;
+  }
+
   toggleStrip(): void {
+    if (!this.album || this.leaveShow(this.app.classList.contains("strip-on"))) return;
     const slide = this.current;
     const before = slide?.fit();
     const h0 = this.stage.clientHeight;
@@ -381,13 +414,25 @@ export class Viewer implements Controller {
   }
 
   galleryOpen = (): boolean => this.gallery.visible;
-  toggleGallery(): void {
-    if (this.album) this.gallery.toggle();
+  /** A file opened from outside is what the user wants to see, not the grid it would hide behind. */
+  closeGallery(): void {
+    if (!this.gallery.visible) return;
+    this.gallery.close();
+    const path = this.album?.files[this.index];
+    if (path) this.info.refresh(path); // the grid's menu may have left it on another picture
   }
 
-  toggleInfo(): void {
+  toggleGallery(): void {
+    if (this.gallery.visible) return this.closeGallery();
+    this.leaveShow(false);
+    if (this.album) this.gallery.show();
+  }
+
+  toggleInfo(path?: string): void {
+    if (!this.album || this.leaveShow(this.info.visible)) return;
     if (!this.info.visible && matchMedia("(max-width: 620px)").matches) this.q("#panel").classList.remove("show"); // both are full width there
-    this.info.toggle(this.album?.files[this.index] ?? null);
+    if (path) this.info.show(path);
+    else this.info.toggle(this.album.files[this.index]);
   }
   toggleSlideshow(): void {
     this.gallery.close();
@@ -395,6 +440,7 @@ export class Viewer implements Controller {
     this.slideshow.toggle();
   }
   toggleSettings(): void {
+    if (this.leaveShow(this.q("#panel").classList.contains("show"))) return;
     const opening = this.q("#panel").classList.toggle("show");
     if (opening && matchMedia("(max-width: 620px)").matches) this.info.close();
   }
@@ -406,12 +452,12 @@ export class Viewer implements Controller {
 
   escape(): void {
     if (this.menu.open) return this.menu.hide();
-    if (this.gallery.visible) return this.gallery.close();
+    if (this.gallery.visible) return this.closeGallery();
+    if (this.slideshow.running) return this.slideshow.stop(); // before the panels, which it hides
     void (async () => {
       const panel = this.q("#panel");
       if (panel.classList.contains("show")) panel.classList.remove("show");
       else if (this.info.visible) this.info.close();
-      else if (this.slideshow.running) this.slideshow.stop();
       else await chrome.exitFullscreenOrClose();
     })();
   }

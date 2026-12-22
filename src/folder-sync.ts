@@ -5,6 +5,8 @@ interface Synced {
   stamps(): readonly string[];
   position(): number;
   refresh(album: Album): void;
+  /** The file on screen was deleted and the folder has no other picture. */
+  gone(): void;
 }
 
 export const sameList = (a: readonly string[], b: readonly string[]): boolean =>
@@ -20,9 +22,11 @@ export function neighbour(files: readonly string[], index: number): string | nul
  * unreachable, a locked file) keeps the picture; the next focus simply tries again.
  */
 export function neighbourIfGone(err: unknown, files: readonly string[], index: number): string | null {
-  const gone = typeof err === "object" && err !== null && (err as { kind?: unknown }).kind === "not_found";
-  return gone ? neighbour(files, index) : null;
+  return isGone(err) ? neighbour(files, index) : null;
 }
+
+const isGone = (err: unknown): boolean =>
+  typeof err === "object" && err !== null && (err as { kind?: unknown }).kind === "not_found";
 
 /** Asks the backend for the folder of `path`: `null` when the folder still has `stamp`. */
 export type ListChanged = (path: string, stamp: string | null) => Promise<Album | null>;
@@ -60,6 +64,7 @@ export function createFocusCheck(
       if (viewer.position() !== index || viewer.files()[index] !== shown) return;
       const next = neighbourIfGone(err, files, index);
       if (next) await open(next);
+      else if (isGone(err)) viewer.gone();
     } finally {
       busy = false;
     }

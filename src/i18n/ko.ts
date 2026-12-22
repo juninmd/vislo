@@ -57,6 +57,7 @@ export default {
   "panel.autoUpdate": "업데이트 자동 확인",
   "panel.checkUpdate": "업데이트 확인",
   "panel.defaultFor": "기본 뷰어로 지정할 형식",
+  "panel.optIn": "(선택)",
 
   "menu.copy": "이미지 복사",
   "menu.reveal": "폴더에서 보기",

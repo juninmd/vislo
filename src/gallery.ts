@@ -1,5 +1,6 @@
 import { clampSize, GALLERY_MAX, GALLERY_MIN, GALLERY_STEP, type GalleryKey, moveIndex, thumbPx } from "./gallery-layout";
 import { FocusReturn } from "./focus-return";
+import { ownsKey } from "./key-target";
 import { loadThumb, ThumbQueue } from "./thumb";
 
 export interface GalleryHost {
@@ -181,6 +182,12 @@ export class Gallery {
     this.configure(this.size, square);
   }
 
+  /** The picture whose thumbnail `t` belongs to, or null outside the grid. */
+  pathAt(t: EventTarget | null): string | null {
+    const i = this.visible ? this.indexOf(t) : null;
+    return i === null ? null : (this.built?.[i] ?? null);
+  }
+
   private indexOf(t: EventTarget | null): number | null {
     const cell = (t as HTMLElement | null)?.closest<HTMLElement>(".g-cell");
     return cell ? Number(cell.dataset.i) : null;
@@ -198,13 +205,10 @@ export class Gallery {
   }
 
   private onKey(e: KeyboardEvent): void {
-    if (e.target instanceof HTMLInputElement && e.key !== "Home" && e.key !== "End") {
-      if (e.key === "Escape") return; // closes the gallery through the viewer
-      if (e.target.type === "range" || e.key === " ") return; // the slider and the checkbox keep their own keys
-    }
+    if (ownsKey(e.target as HTMLElement | null, e.key)) return;
     if (e.key === "+" || e.key === "=" || e.key === "-" || e.key === "_") {
       this.resize(this.size + (e.key === "-" || e.key === "_" ? -GALLERY_STEP : GALLERY_STEP), true);
-    } else if (KEYS.has(e.key) && !(e.target instanceof HTMLInputElement)) {
+    } else if (KEYS.has(e.key)) {
       const from = this.indexOf(document.activeElement) ?? this.host.position();
       const rows = Math.max(1, Math.floor(this.grid.clientHeight / (this.size + 8)));
       this.focusCell(moveIndex(from, e.key as GalleryKey, this.columns(), this.cells.length, rows), "nearest");

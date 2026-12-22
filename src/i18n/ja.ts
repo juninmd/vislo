@@ -57,6 +57,7 @@ export default {
   "panel.autoUpdate": "更新を自動的に確認",
   "panel.checkUpdate": "更新を確認",
   "panel.defaultFor": "既定のビューアーにする形式",
+  "panel.optIn": "(任意)",
 
   "menu.copy": "画像をコピー",
   "menu.reveal": "フォルダーで表示",

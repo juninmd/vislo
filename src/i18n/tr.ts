@@ -57,6 +57,7 @@ export default {
   "panel.autoUpdate": "Güncellemeleri otomatik denetle",
   "panel.checkUpdate": "Güncellemeleri denetle",
   "panel.defaultFor": "Varsayılan görüntüleyici:",
+  "panel.optIn": "(isteğe bağlı)",
 
   "menu.copy": "Görüntüyü kopyala",
   "menu.reveal": "Klasörde göster",

@@ -45,7 +45,7 @@ export function bindSettingsPanel(
   panel: HTMLElement,
   initial: Settings,
   apply: (s: Settings) => void,
-  notify: (text: string) => void,
+  notify: (text: string, ok?: boolean) => void,
   latest?: () => Settings,
 ): void {
   let current = initial;
@@ -62,6 +62,7 @@ export function bindSettingsPanel(
     el<HTMLInputElement>("#s-display").value = String(current.slideshow_display_ms / 1000);
     el<HTMLInputElement>("#s-fade").value = String(current.slideshow_fade_ms / 1000);
     for (const [sel, key] of CHECKS) el<HTMLInputElement>(sel).checked = current[key] as boolean;
+    el<HTMLInputElement>("#s-login").disabled = !current.keep_ready; // the backend drops it without the tray mode
   };
 
   const collect = (): Settings => {
@@ -86,6 +87,7 @@ export function bindSettingsPanel(
       render(); // shows the backend's clamped values
       apply(current);
     } catch (err) {
+      render(); // nothing was saved: the controls must not claim otherwise
       notify(String(err));
     }
   });
@@ -96,7 +98,7 @@ export function bindSettingsPanel(
     if (groups.length === 0) return notify(t("msg.tickFormat"));
     try {
       await registerAssociations(groups);
-      notify(t("msg.registered"));
+      notify(t("msg.registered"), true);
     } catch (err) {
       notify(String(err));
     }
