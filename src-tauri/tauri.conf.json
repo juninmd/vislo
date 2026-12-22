@@ -19,7 +19,7 @@
   "bundle": {
     "active": true,
     "targets": ["nsis"],
-    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/icon.ico"],
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/icon.ico", "icons/icon.icns"],
     "fileAssociations": [
       { "ext": ["jpg", "jpeg", "jpe", "jfif", "jif", "jfi", "pjpeg", "pjp", "mpo", "jps"], "name": "JPEG image", "description": "JPEG image", "role": "Viewer" },
       { "ext": ["png", "apng"], "name": "PNG image", "description": "PNG image", "role": "Viewer" },

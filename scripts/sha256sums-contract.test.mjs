@@ -47,4 +47,13 @@ describe("SHA256SUMS.txt contract", () => {
     expect(workflow).toContain("(cd out && sha256sum -- * > ../SHA256SUMS.txt)");
     expect(workflow).toContain('"out/Vislo_${V}_x64-setup.exe"');
   });
+
+  it("builds macOS and Linux beside Windows without letting them block the publish", () => {
+    const workflow = readFileSync(new URL("../.github/workflows/release.yml", import.meta.url), "utf8");
+    expect(workflow).toContain("needs: [ci, build, build-unix]");
+    expect(workflow).toContain("needs.build.result == 'success'");
+    expect(workflow).not.toContain("needs.build-unix.result == 'success' &&");
+    // sums are written after every platform's files were merged into out/
+    expect(workflow.indexOf("merge-multiple: true")).toBeLessThan(workflow.indexOf("sha256sum -- *"));
+  });
 });
