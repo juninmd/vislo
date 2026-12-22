@@ -19,7 +19,7 @@ fn describe(e: ImageError) -> String {
     }
 }
 
-fn ext(path: &Path) -> String {
+pub(crate) fn ext(path: &Path) -> String {
     path.extension()
         .and_then(|e| e.to_str())
         .unwrap_or_default()
@@ -42,7 +42,7 @@ fn open_reader(path: &Path, ext: &str) -> std::io::Result<ImageReader<std::io::B
     Ok(reader)
 }
 
-fn is_raw(ext: &str) -> bool {
+pub(crate) fn is_raw(ext: &str) -> bool {
     RAW_EXTENSIONS.contains(&ext)
 }
 
@@ -108,6 +108,11 @@ fn decode_psd(path: &Path) -> Result<DynamicImage, String> {
         }
     }
     drop(file);
+    // The merged picture is what is shown. The crate parses every layer first and gives up (or panics) on ones it does
+    // not know, such as zip-compressed layers, so it is only asked for the colour modes the direct reader lacks.
+    if let Ok(img) = psb::decode(path, MAX_PIXELS) {
+        return Ok(img);
+    }
     let bytes = std::fs::read(path).map_err(|e| e.to_string())?;
     let psd = psd::Psd::from_bytes(&bytes).map_err(|e| e.to_string())?;
     let (w, h) = (psd.width(), psd.height());
