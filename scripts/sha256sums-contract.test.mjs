@@ -53,6 +53,8 @@ describe("SHA256SUMS.txt contract", () => {
     expect(workflow).toContain("needs: [ci, build, build-unix]");
     expect(workflow).toContain("needs.build.result == 'success'");
     expect(workflow).not.toContain("needs.build-unix.result == 'success' &&");
+    // the unix artifacts must keep the `out/` prefix or `gh release create out/*` skips them
+    expect(workflow).toMatch(/name: release-\$\{\{ matrix\.name \}\}\n\s+#[^\n]*\n\s+#[^\n]*\n\s+path: \|\n\s+out\/\n\s+plan\.json/);
     // sums are written after every platform's files were merged into out/
     expect(workflow.indexOf("merge-multiple: true")).toBeLessThan(workflow.indexOf("sha256sum -- *"));
   });
