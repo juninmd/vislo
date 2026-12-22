@@ -28,6 +28,9 @@ fn kind(f: &[u8]) -> Result<(Kind, usize), String> {
     let u32at = |at: usize| f.get(at..at + 4).map(|b| u32::from_le_bytes([b[0], b[1], b[2], b[3]]));
     let unsupported = |what: String| Err(format!("unsupported DDS format ({what})"));
     match f.get(84..88) {
+        Some(b"DXT1") => Ok((Kind::Bc1, 128)),
+        Some(b"DXT3") => Ok((Kind::Bc2, 128)),
+        Some(b"DXT5") => Ok((Kind::Bc3, 128)),
         Some(b"ATI1" | b"BC4U") => Ok((Kind::Bc4, 128)),
         Some(b"ATI2" | b"BC5U") => Ok((Kind::Bc5, 128)),
         Some(b"BC4S" | b"BC5S") => unsupported("signed BC4/BC5".into()),
@@ -59,7 +62,15 @@ pub fn applies(path: &Path) -> bool {
 }
 
 pub(crate) fn wants(head: &[u8]) -> bool {
-    head.get(..4) == Some(b"DDS ") && matches!(head.get(84..88), Some(b"DX10" | b"ATI1" | b"ATI2" | b"BC4U" | b"BC5U" | b"BC4S" | b"BC5S"))
+    head.get(..4) == Some(b"DDS ") && (partial_blocks(head) || matches!(head.get(84..88), Some(b"DX10" | b"ATI1" | b"ATI2" | b"BC4U" | b"BC5U" | b"BC4S" | b"BC5S")))
+}
+
+/// A classic DXT texture whose sides are not multiples of 4: the `image` crate refuses it, although the last blocks are
+/// simply cut at the edge.
+fn partial_blocks(head: &[u8]) -> bool {
+    // height at 12, width at 16; the low byte of a little-endian side is enough to know its remainder
+    let uneven = |at: usize| head.get(at).is_some_and(|b| b % 4 != 0);
+    matches!(head.get(84..88), Some(b"DXT1" | b"DXT3" | b"DXT5")) && (uneven(12) || uneven(16))
 }
 
 type BlockDecoder = fn(&[u8], usize, usize, &mut [u32]) -> Result<(), &'static str>;

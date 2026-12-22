@@ -31,11 +31,30 @@ fixture!(uncompressed_bgra8, "dds-dx10-bgra8", "blue and red swapped");
 #[test]
 fn only_the_formats_image_cannot_read_are_claimed() {
     let dxt1 = [b"DDS ".as_slice(), &[0; 80], b"DXT1"].concat();
-    assert!(!wants(&dxt1), "DXT1-5 stay with the image crate");
+    assert!(!wants(&dxt1), "DXT1-5 made of whole blocks stay with the image crate");
     for cc in [b"DX10", b"ATI1", b"ATI2", b"BC4U", b"BC5U"] {
         assert!(wants(&[b"DDS ".as_slice(), &[0; 80], cc].concat()));
     }
     assert!(!wants(b"DDS "), "a short header is not claimed");
+}
+
+/// A DX10 fixture rewritten with the classic header: same blocks, the format named by its FourCC.
+fn classic(dx10: &[u8], four_cc: &[u8; 4]) -> Vec<u8> {
+    [&dx10[..84], four_cc, &dx10[88..128], &dx10[148..]].concat()
+}
+
+#[test]
+fn classic_dxt_textures_with_uneven_sides_open() {
+    let cases: [(&[u8], &[u8; 4], &[u8]); 3] = [
+        (include_bytes!("test_data/dds-dx10-bc1.dds"), b"DXT1", include_bytes!("test_data/dds-dx10-bc1.raw")),
+        (include_bytes!("test_data/dds-dx10-bc2.dds"), b"DXT3", include_bytes!("test_data/dds-dx10-bc2.raw")),
+        (include_bytes!("test_data/dds-dx10-bc3.dds"), b"DXT5", include_bytes!("test_data/dds-dx10-bc3.raw")),
+    ];
+    for (dx10, four_cc, raw) in cases {
+        let file = classic(dx10, four_cc);
+        assert!(wants(&file), "10x6 is not made of whole 4x4 blocks, which the image crate refuses");
+        assert_eq!(decode_bytes(&file, BIG).unwrap().to_rgba8().into_raw(), raw);
+    }
 }
 
 #[test]
