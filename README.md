@@ -444,7 +444,10 @@ CI e o planejador de release dependem disso. As regras, as regras de release e a
 
 ## Limitações conhecidas
 
-* Só Windows x64 com WebView2. Não há build para macOS ou Linux.
+* O alvo principal é Windows x64 com WebView2. Cada release também publica um pacote Linux x64 (`.AppImage` e `.deb`) e
+  uma imagem macOS universal (`.dmg`, Apple silicon e Intel). Esses pacotes ainda não são assinados (o macOS pede
+  confirmação na primeira abertura), não têm atualização embutida (o Vislo aponta para a página de releases) e os
+  recursos que dependem do Windows (papel de parede, impressão, compartilhar, associações, bandeja) ficam de fora.
 * Não edita, não organiza biblioteca e não importa: o escopo é ver a imagem.
 * Arquivos RAW são exibidos pelo JPEG de prévia embutido no arquivo, não pela revelação do sensor.
 * Imagens enormes ou corrompidas são recusadas com mensagem. JPEG XL e JPEG 2000 mostram o primeiro quadro e são lidos por
