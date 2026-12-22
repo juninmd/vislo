@@ -256,3 +256,18 @@ PNG (Linux, mediana de 7):
 Um canal alfa todo 255 era redimensionado com pré-multiplicação e depois achatado para JPEG sem efeito; agora é
 descartado antes (`an_opaque_alpha_channel_is_dropped_with_the_same_colours`). Na foto de 24 MP o custo é a
 descompressão do próprio PNG, dentro da biblioteca: sem ganho barato.
+
+## 12. Teto do cache decodificado: 1,5 GiB para 768 MiB (2026-12-22)
+
+Fotos de até 24 MP (96 MB decodificadas) continuam com a janela inteira de 7. Daí para cima o orçamento corta os vizinhos
+mais distantes, em ordem de prioridade (atual, +1, -1, +2, -2, +3, +4):
+
+| Foto | Antes (1,5 GiB) | Agora (768 MiB) | Pico decodificado |
+|---|---|---|---|
+| 24 MP | 7 | 7 | 672 MB, igual |
+| 36 MP | 7 | 5 (atual, +2, -1) | 1,0 GB -> 720 MB |
+| 50 MP | 7 | 4 (atual, +2, -1) | 1,4 GB -> 800 MB |
+| 100 MP | 4 | 2 (atual, +1) | 1,6 GB -> 800 MB |
+
+Custo: com fotos grandes, quem avança rápido vê o preparo de +3 e +4 só ao chegar perto. `npm run perf:motion` e
+`perf:gallery` não mudaram (o orçamento não entra nesses cenários).

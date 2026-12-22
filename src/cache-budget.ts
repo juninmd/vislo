@@ -1,6 +1,6 @@
 /** Decoded pictures kept at once may take this many bytes (RGBA in memory). Folders of ordinary photos never
- *  reach it: seven 50 MP pictures fit. Beyond that the farthest neighbours are dropped, never the current one. */
-export const DECODED_BUDGET = 1.5 * 1024 ** 3;
+ *  reach it: seven 24 MP pictures fit; 50 MP ones keep the current, two ahead and one behind. Beyond that the farthest neighbours are dropped, never the current one. */
+export const DECODED_BUDGET = 768 * 1024 ** 2;
 
 /**
  * Trims a preload window, ordered by priority (the current picture first), to what fits `budget`.
