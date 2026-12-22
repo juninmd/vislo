@@ -108,8 +108,13 @@ export class Slide {
 
   layout(stage: Box): void {
     this.stage = stage;
+    if (this.resizeImages() !== null) this.apply(false);
+  }
+
+  /** Sizes the images for the current stage and rotation; returns their new width, or null with no picture. */
+  private resizeImages(): number | null {
     const fit = this.fit();
-    if (!fit) return;
+    if (!fit) return null;
     const size = elementSize(fit, this.rot);
     for (const img of [this.img, this.sharp]) {
       if (img) {
@@ -117,19 +122,22 @@ export class Slide {
         img.style.height = `${size.h}px`;
       }
     }
-    this.view = clampView(this.view, fit, stage);
-    this.apply(false);
+    this.view = clampView(this.view, fit, this.stage);
+    return size.w;
   }
 
-  /** `smooth` eases wheel/key zoom and rotation; panning must follow the pointer 1:1. */
-  apply(smooth: boolean): void {
+  /**
+   * `smooth` eases wheel/key zoom and rotation; panning must follow the pointer 1:1. `resized` is how much larger the
+   * images were before they were re-sized for this pose, so the motion starts from the size still on screen.
+   */
+  apply(smooth: boolean, resized = 1): void {
     const to: Pose = { ...this.view, rot: this.rot };
     const { scale } = this.view;
     const els = [this.img, this.sharp].filter((el): el is HTMLImageElement => el !== null);
     const from = smooth ? (this.motion.current(els[0] ?? null, this.shown) ?? this.shown) : null;
     this.motion.stop();
     for (const img of els) img.style.transform = poseCss(to);
-    if (from) this.motion.run(els, from, to);
+    if (from) this.motion.run(els, { ...from, scale: from.scale * resized }, to);
     this.shown = to;
     const sharpOk = this.sharp !== null && scale === 1 && normaliseTurn(this.rot) === 0;
     if (this.sharp) this.sharp.style.visibility = sharpOk ? "visible" : "hidden";
@@ -169,11 +177,13 @@ export class Slide {
   }
 
   rotate(dir: 1 | -1): void {
-    if (!this.nat) return;
+    const before = this.fit();
+    if (!before) return;
+    const width = elementSize(before, this.rot).w;
     this.rot += 90 * dir;
     this.view = FIT;
-    this.layout(this.stage);
-    this.apply(true);
+    const now = this.resizeImages();
+    this.apply(true, now ? width / now : 1);
   }
 
   /** Scales where a held zoom key stops: fit and one image pixel per device pixel. */

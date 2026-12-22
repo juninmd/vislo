@@ -29,6 +29,12 @@ describe("WheelAccumulator", () => {
     expect(w.push(60)).toBe(1);
     expect(w.push(90)).toBe(1); // 20 left + 90 = 110
   });
+  it("forgets a partial gesture after a pause, so the next small move does not turn the page", () => {
+    const w = new WheelAccumulator(100);
+    expect(w.push(90, 5000)).toBe(0);
+    expect(w.push(20, 6500)).toBe(0);
+    expect(w.push(85, 6600)).toBe(1); // the same gesture still adds up
+  });
   it("counts direction changes against the carried remainder", () => {
     const w = new WheelAccumulator(100);
     expect(w.push(-250)).toBe(-2);

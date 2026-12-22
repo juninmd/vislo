@@ -57,6 +57,7 @@ export default {
   "panel.autoUpdate": "Automatisch op updates controleren",
   "panel.checkUpdate": "Op updates controleren",
   "panel.defaultFor": "Standaardviewer voor",
+  "panel.optIn": "(optioneel)",
 
   "menu.copy": "Afbeelding kopiëren",
   "menu.reveal": "Tonen in map",

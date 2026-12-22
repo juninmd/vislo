@@ -49,7 +49,7 @@ describe("Commands", () => {
     vi.doMock("./print", () => ({ printPicture: async (s: string) => void calls.push(`print ${s}`) }));
     const { Commands } = await import("./commands");
     const toasts: string[] = [];
-    const commands = new Commands({ path: () => "C:/pics/a.png", notify: (t) => toasts.push(t) }, async () => {});
+    const commands = new Commands({ path: () => "C:/pics/a.png", notify: (t, ok) => toasts.push(ok ? `ok: ${t}` : t) }, async () => {});
     return { commands, calls, toasts };
   };
 
@@ -57,7 +57,13 @@ describe("Commands", () => {
     const { commands, calls, toasts } = await setup();
     for (const c of ["wallpaper", "lockScreen", "print"] as const) await commands.run(c);
     expect(calls).toEqual(["wallpaper C:/pics/a.png", "lock C:/pics/a.png", "print src:C:/pics/a.png"]);
-    expect(toasts).toEqual(["Set as desktop wallpaper", "Set as lock screen"]);
+    expect(toasts).toEqual(["ok: Set as desktop wallpaper", "ok: Set as lock screen"]);
+  });
+
+  it("acts on the picture it is given instead of the one on screen", async () => {
+    const { commands, calls } = await setup();
+    await commands.run("wallpaper", "C:/pics/thumb.jpg");
+    expect(calls).toEqual(["wallpaper C:/pics/thumb.jpg"]);
   });
 
   it("reports a failed share instead of swallowing it", async () => {

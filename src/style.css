@@ -39,9 +39,10 @@ html.handoff-out #app { transition: background-color 250ms ease-out; }
 #empty p { margin: 0; font-size: 18px; color: var(--fg); }
 #empty .logo { width: 72px; height: 72px; margin-bottom: 10px; fill: none; stroke: var(--accent); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; opacity: 0.9; }
 #empty .logo circle { fill: var(--accent); stroke: none; }
-#empty::after { content: ""; position: absolute; inset: 14px; border: 2px dashed transparent; border-radius: 16px; pointer-events: none;
+/* Over the whole window, not just the empty screen: a file can be dropped on an open picture too. */
+#app::after { content: ""; position: absolute; inset: 14px; z-index: 70; border: 2px dashed transparent; border-radius: 16px; pointer-events: none;
   transition: border-color 0.15s, background 0.15s; }
-#app.dragover #empty::after { border-color: var(--accent); background: #4da3ff14; }
+#app.dragover::after { border-color: var(--accent); background: #4da3ff14; }
 #app.empty #empty { display: grid; opacity: 1; }
 @starting-style { #app.empty #empty { opacity: 0; } }
 #app.dragover #empty { color: var(--accent); }
@@ -53,6 +54,7 @@ html.handoff-out #app { transition: background-color 250ms ease-out; }
 #msg { position: absolute; left: 50%; bottom: 24px; transform: translateX(-50%); padding: 8px 14px; border-radius: 8px;
   background: #2a1a1a; border: 1px solid #5a2a2a; opacity: 0; pointer-events: none; max-width: 80%; z-index: 60;
   transition: opacity 0.2s, transform var(--t-base) var(--ease); }
+#msg.ok { background: #16241b; border-color: #2b5a3a; }
 #msg.show { opacity: 1; }
 #app.strip-on #msg { transform: translate(-50%, calc(-1 * var(--strip-h))); }
 #app.slideshow #msg { transform: translate(-50%, -48px); }
@@ -110,6 +112,8 @@ html.handoff-out #app { transition: background-color 250ms ease-out; }
   transition: opacity var(--t-base) var(--ease), transform var(--t-base) var(--ease), display var(--t-base) allow-discrete; }
 #app.strip-on:not(.slideshow) #strip { display: block; opacity: 1; transform: none; }
 @starting-style { #app.strip-on:not(.slideshow) #strip { opacity: 0; transform: translateY(100%); } }
+/* No picture, no thumbnails: the strip comes back with the next picture. */
+#app.empty.strip-on:not(.slideshow) #strip { display: none; }
 .cell { position: absolute; left: 50%; top: 10px; width: 96px; height: calc(100% - 20px); padding: 0; border: 2px solid transparent;
   border-radius: 6px; overflow: hidden; background: #1a1a1e; cursor: pointer; transform-origin: 50% 50%; will-change: transform; }
 .cell img { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; opacity: 0; transition: opacity var(--t-base) var(--ease); }
@@ -127,14 +131,14 @@ html.handoff-out #app { transition: background-color 250ms ease-out; }
   transition: opacity 0.2s var(--ease), transform 0.2s var(--ease), visibility 0s linear 0.2s; }
 #app.strip-on #info, #app.strip-on #panel { max-height: calc(100% - var(--strip-h) - 72px); }
 #info { left: 12px; transform: translateX(-8px); user-select: text; -webkit-user-select: text; }
-#panel { right: 12px; transform: translateX(8px); display: grid; gap: 10px; }
+#panel { right: 12px; transform: translateX(8px); display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
 #info.show, #panel.show { opacity: 1; pointer-events: auto; transform: none; visibility: visible; transition-delay: 0s; }
 #panel h2 { margin: 0; font-size: 14px; }
 #panel h3 { margin: 6px 0 -2px; padding-top: 8px; border-top: 1px solid #ffffff14; font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
 #panel h2 + h3 { margin-top: 0; padding-top: 0; border-top: 0; }
 #panel label { display: grid; gap: 4px; color: var(--dim); }
 #panel label.check { display: flex; gap: 8px; align-items: center; color: var(--fg); }
-#panel em { color: var(--dim); font-style: normal; font-size: 11px; margin-left: auto; white-space: nowrap; }
+#panel em { color: var(--dim); font-style: normal; font-size: 11px; margin-left: auto; }
 #panel select, #panel input[type="number"] { background: #1a1a1e; color: var(--fg); border: 1px solid #ffffff2e; border-radius: 6px; padding: 4px 6px; font: inherit; }
 .info-row { display: grid; grid-template-columns: 86px 1fr; gap: 8px; padding: 3px 0; animation: row-in var(--t-base) var(--ease) backwards; }
 @keyframes row-in { from { opacity: 0; transform: translateY(3px); } }
@@ -145,10 +149,17 @@ html.handoff-out #app { transition: background-color 250ms ease-out; }
 .info-group { margin: 10px 0 2px; padding-top: 8px; border-top: 1px solid var(--line, rgba(255,255,255,.08)); color: var(--accent); font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
 .info-group:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
 
-#app.idle:not(.empty) { cursor: none; }
+/* The picture sets its own grab cursor, so it has to be named here. */
+#app.idle:not(.empty), #app.idle .slide.pannable img { cursor: none; }
 #app.idle .hud, #app.idle .nav { opacity: 0; pointer-events: none; }
 #app.slideshow .hud, #app.slideshow .nav, #app.slideshow #info, #app.slideshow #panel { opacity: 0; visibility: hidden; pointer-events: none; }
 #app.slideshow #stage { bottom: 0; }
+
+/* An open side panel must not sit on the arrow of its side. */
+@media (min-width: 821px) {
+  #app:has(#info.show) #prev { left: 344px; }
+  #app:has(#panel.show) #next { right: 344px; }
+}
 
 @media (max-width: 620px) {
   #dims, #count { display: none; }
@@ -166,7 +177,8 @@ html.handoff-out #app { transition: background-color 250ms ease-out; }
   html.handoff-out #app { transition-duration: 250ms !important; } /* a level hand-over is not motion */
 }
 
-#panel fieldset { margin: 0; padding: 8px 10px; border: 1px solid #ffffff1c; border-radius: 8px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px 8px; }
+#panel fieldset { margin: 0; padding: 8px 10px; border: 1px solid #ffffff1c; border-radius: 8px; min-width: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px 8px; }
+#panel fieldset em { margin-left: 0; } /* follows its format and wraps with it: three columns leave no room beside */
 #panel legend { padding: 0 4px; color: var(--dim); font-size: 11px; }
 kbd { margin-left: 6px; padding: 1px 6px; border: 1px solid #ffffff2e; border-radius: 4px; font: inherit; font-size: 11px; color: var(--dim); }
 

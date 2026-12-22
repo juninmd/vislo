@@ -57,6 +57,7 @@ export default {
   "panel.autoUpdate": "Cerca aggiornamenti automaticamente",
   "panel.checkUpdate": "Cerca aggiornamenti",
   "panel.defaultFor": "Visualizzatore predefinito per",
+  "panel.optIn": "(opzionale)",
 
   "menu.copy": "Copia immagine",
   "menu.reveal": "Mostra nella cartella",

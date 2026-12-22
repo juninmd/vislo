@@ -57,6 +57,7 @@ export default {
   "panel.autoUpdate": "自動檢查更新",
   "panel.checkUpdate": "檢查更新",
   "panel.defaultFor": "設為預設檢視器的格式",
+  "panel.optIn": "(選用)",
 
   "menu.copy": "複製圖片",
   "menu.reveal": "在資料夾中顯示",

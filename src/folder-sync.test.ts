@@ -36,7 +36,7 @@ function fakeViewer(files: string[], stamps: string[] = files.map(() => "0-0")) 
     list = album.files;
     current = album.file_stamps ?? album.files.map(() => "0-0");
   });
-  return { files: () => list, stamps: () => current, position: () => 0, refresh };
+  return { files: () => list, stamps: () => current, position: () => 0, refresh, gone: vi.fn() };
 }
 
 describe("sameList", () => {
@@ -146,6 +146,17 @@ describe("createFocusCheck", () => {
     expect(open).toHaveBeenCalledWith("b.jpg");
   });
 
+  it("leaves the picture when the only file of the folder is gone, but not on a passing error", async () => {
+    const viewer = fakeViewer(["a.jpg"]);
+    const failing = (kind: string) => async () => {
+      throw { kind, message: "" };
+    };
+    await createFocusCheck(viewer, async () => {}, failing("io"))();
+    expect(viewer.gone).not.toHaveBeenCalled();
+    await createFocusCheck(viewer, async () => {}, failing("not_found"))();
+    expect(viewer.gone).toHaveBeenCalledTimes(1);
+  });
+
   it("does not yank the user when they navigated away while the check was pending", async () => {
     const files = ["a.jpg", "b.jpg", "c.jpg", "d.jpg"];
     let position = 0;
@@ -172,7 +183,7 @@ describe("createFocusCheck", () => {
     // the check began on folder A; meanwhile the user opened folder B, which is on screen now
     let list = pics;
     const refresh = vi.fn();
-    const viewer = { files: () => list, stamps: () => pics.map(() => "0-0"), position: () => 0, refresh };
+    const viewer = { files: () => list, stamps: () => pics.map(() => "0-0"), position: () => 0, refresh, gone: vi.fn() };
     let finish: (a: Album) => void = () => {};
     const check = vi.fn(() => new Promise<Album>((resolve) => (finish = resolve)));
     const focus = createFocusCheck(viewer, async () => {}, check);

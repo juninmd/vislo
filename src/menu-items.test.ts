@@ -27,6 +27,17 @@ describe("menuItems", () => {
   });
 });
 
+describe("menuItems over a gallery thumbnail", () => {
+  it("hands every file action the picture that was clicked, not the one on screen", () => {
+    const seen: (string | undefined)[] = [];
+    const record = (path?: string) => void seen.push(path);
+    const items = menuItems({ ...actions, command: (_, path) => record(path), toggleInfo: record }, true, "C:/pics/clicked.jpg");
+    const ofFile = ["Copy image", "Show in folder", "Open with…", "Set as wallpaper", "Set as lock screen", "Print…", "Share…", "Information"];
+    for (const e of items) if (e !== "separator" && ofFile.includes(e.label)) e.run();
+    expect(seen).toEqual(ofFile.map(() => "C:/pics/clicked.jpg"));
+  });
+});
+
 describe("titleFor", () => {
   it("adds the pixel size once known", () => {
     expect(titleFor("a.jpg", { w: 6000, h: 4000 })).toBe("a.jpg (6000 × 4000) — Vislo");

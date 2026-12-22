@@ -57,6 +57,7 @@ export default {
   "panel.autoUpdate": "Проверять обновления автоматически",
   "panel.checkUpdate": "Проверить обновления",
   "panel.defaultFor": "Просмотрщик по умолчанию для",
+  "panel.optIn": "(по выбору)",
 
   "menu.copy": "Копировать изображение",
   "menu.reveal": "Показать в папке",

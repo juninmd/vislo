@@ -1,10 +1,14 @@
 import type { WheelMode } from "./api";
 import type { Command } from "./commands";
+import { ownsKey } from "./key-target";
 import { WheelAccumulator } from "./nav";
 import type { Slide } from "./slide";
 
 /** Zoom per wheel pixel: one 100px mouse notch is about +22%. */
 const WHEEL_ZOOM = 0.002;
+
+/** On/off keys act once per press: a held key would flicker, and a held Escape would go on to close the window. */
+const ONCE = new Set(["1", "t", "g", "i", "s", "f", "f5", "f11", "escape"]);
 
 export interface Controller {
   readonly stage: HTMLElement;
@@ -17,7 +21,7 @@ export interface Controller {
   zoomBy(factor: number, cx?: number, cy?: number): void;
   zoomStep(dir: 1 | -1, repeat: boolean): void;
   command(command: Command): void;
-  showMenu(x: number, y: number): void;
+  showMenu(x: number, y: number, target: EventTarget | null): void;
   zoomFit(): void;
   toggleActual(cx: number, cy: number): void;
   rotate(dir: 1 | -1): void;
@@ -121,11 +125,12 @@ export function bindInput(ctl: Controller): void {
   stage.addEventListener("pointercancel", end);
 
   addEventListener("keydown", (e) => {
-    const inField = e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement;
-    if (e.altKey || e.metaKey || (inField && e.key !== "Escape")) return;
+    if (e.altKey || e.metaKey || ownsKey(e.target as HTMLElement | null, e.key)) return;
     const k = e.key;
+    if (e.repeat && ONCE.has(k.toLowerCase())) return e.preventDefault();
     // The gallery moves its own focus and keeps the arrows, letters and zoom keys for itself.
-    if (ctl.galleryOpen() && !(e.ctrlKey || k === "g" || k === "G" || k === "Escape" || k === "F11")) return;
+    // Ctrl + arrows, + or - are among them: they would change the picture hidden behind the grid.
+    if (ctl.galleryOpen() && !(e.ctrlKey ? /^[cop]$/i : /^(g|Escape|F11)$/i).test(k)) return;
     if (e.ctrlKey) {
       const lower = k.toLowerCase();
       let handled = true;
@@ -169,6 +174,6 @@ export function bindInput(ctl: Controller): void {
   stage.ownerDocument.addEventListener("contextmenu", (e) => {
     if (e.target instanceof HTMLInputElement) return; // keep the native copy/paste menu in fields
     e.preventDefault();
-    ctl.showMenu(e.clientX, e.clientY);
+    ctl.showMenu(e.clientX, e.clientY, e.target);
   });
 }

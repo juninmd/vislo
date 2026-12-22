@@ -41,7 +41,7 @@ export class Updater {
 
   constructor(
     private readonly banner: HTMLElement,
-    private readonly notify: (text: string) => void,
+    private readonly notify: (text: string, ok?: boolean) => void,
     private readonly enabled: () => boolean,
   ) {
     banner.querySelector("#update-later")!.addEventListener("click", () => (banner.hidden = true));
@@ -64,7 +64,7 @@ export class Updater {
     this.busy = true;
     try {
       const update = await checkUpdate();
-      if (!update) return manual ? this.notify(t("update.upToDate")) : undefined;
+      if (!update) return manual ? this.notify(t("update.upToDate"), true) : undefined;
       if (manual || this.offered !== update.version) this.show(update);
     } catch (err) {
       if (manual) this.notify(String(err)); // offline at startup is not worth a message
