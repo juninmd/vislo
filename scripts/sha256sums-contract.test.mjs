@@ -50,11 +50,13 @@ describe("SHA256SUMS.txt contract", () => {
 
   it("builds macOS and Linux beside Windows without letting them block the publish", () => {
     const workflow = readFileSync(new URL("../.github/workflows/release.yml", import.meta.url), "utf8");
-    expect(workflow).toContain("needs: [ci, build, build-unix]");
+    expect(workflow).toContain("needs: [ci, build, build-linux, build-macos, build-macos-intel]");
     expect(workflow).toContain("needs.build.result == 'success'");
-    expect(workflow).not.toContain("needs.build-unix.result == 'success' &&");
+    expect(workflow).not.toMatch(/needs\.build-(linux|macos)[a-z-]*\.result == 'success' &&/);
+    // the Intel runner is only the fallback for a macOS arm64 runner that never started
+    expect(workflow).toContain("runs-on: macos-15-intel");
     // the unix artifacts must keep the `out/` prefix or `gh release create out/*` skips them
-    expect(workflow).toMatch(/name: release-\$\{\{ matrix\.name \}\}\r?\n\s+#[^\r?\n]*\r?\n\s+#[^\r?\n]*\r?\n\s+path: \|\r?\n\s+out\/\r?\n\s+plan\.json/);
+    expect(workflow).toMatch(/name: release-(linux|macos)\r?\n\s+#[^\r\n]*\r?\n\s+#[^\r\n]*\r?\n\s+path: \|\r?\n\s+out\/\r?\n\s+plan\.json/);
     // sums are written after every platform's files were merged into out/
     expect(workflow.indexOf("merge-multiple: true")).toBeLessThan(workflow.indexOf("sha256sum -- *"));
   });

@@ -93,20 +93,12 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-  # macOS and Linux builds ship beside the Windows installer. They must never hold the Windows release
-  # back: `publish` runs when this job fails and only warns, so a broken unix toolchain costs those
-  # downloads for one release, not the update path of every installed copy.
-  build-unix:
+  # Linux and macOS builds ship beside the Windows installer. They must never hold the Windows release
+  # back: `publish` runs when they fail and only warns, so a broken unix toolchain or a shortage of hosted
+  # runners costs those downloads for one release, not the update path of every installed copy.
+  build-linux:
     if: ${{ !(startsWith(github.event.head_commit.message, 'chore(release):') && github.event.head_commit.author.name == 'github-actions[bot]') }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: ubuntu-22.04 # oldest hosted image with webkit2gtk 4.1: the AppImage then runs on newer distros too
-            name: linux
-          - os: macos-latest
-            name: macos
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-22.04 # oldest hosted image with webkit2gtk 4.1: the AppImage then runs on newer distros too
     timeout-minutes: 60
     permissions:
       contents: read
@@ -127,13 +119,11 @@ jobs:
       - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec
         with:
           toolchain: stable
-          targets: ${{ matrix.name == 'macos' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }} # one universal binary for Apple silicon and Intel
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: src-tauri
 
       - name: Install Linux build libraries
-        if: matrix.name == 'linux'
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev libayatana-appindicator3-dev patchelf xdg-utils
@@ -153,13 +143,80 @@ jobs:
         run: node scripts/release.mjs stamp "$VERSION"
 
       - name: Build the Linux packages
-        if: steps.plan.outputs.version != '' && matrix.name == 'linux'
+        if: steps.plan.outputs.version != ''
         run: |
           npm ci --ignore-scripts
           npm run tauri build -- --bundles deb,appimage
 
+      - name: Collect release assets
+        if: steps.plan.outputs.version != ''
+        env:
+          VERSION: ${{ steps.plan.outputs.version }}
+        run: |
+          mkdir -p out
+          cp src-tauri/target/release/bundle/appimage/*.AppImage "out/Vislo_${VERSION}_amd64.AppImage"
+          cp src-tauri/target/release/bundle/deb/*.deb "out/Vislo_${VERSION}_amd64.deb"
+          ls -l out
+
+      - name: Upload release assets
+        if: steps.plan.outputs.version != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-linux
+          # a single directory would be stored without its `out/` prefix; a second path at the workspace
+          # root keeps the prefix, so every platform's files merge into the same out/ in `publish`
+          path: |
+            out/
+            plan.json
+          if-no-files-found: error
+          retention-days: 7
+
+  # macOS arm64 hosted runners are sometimes unavailable for the whole job timeout ("not acquired by Runner");
+  # the Intel runner below then builds the same universal image.
+  build-macos:
+    if: ${{ !(startsWith(github.event.head_commit.message, 'chore(release):') && github.event.head_commit.author.name == 'github-actions[bot]') }}
+    runs-on: macos-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # the same plan the Windows job runs: same commits, same version
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec
+        with:
+          toolchain: stable
+          targets: aarch64-apple-darwin,x86_64-apple-darwin # one universal binary for Apple silicon and Intel
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: src-tauri
+
+      - name: Plan the version
+        id: plan
+        run: |
+          node scripts/release.mjs plan > plan.json
+          VERSION=$(node -p "require('./plan.json').version || ''")
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "Next version: ${VERSION:-none}"
+
+      - name: Stamp the version
+        if: steps.plan.outputs.version != ''
+        env:
+          VERSION: ${{ steps.plan.outputs.version }}
+        run: node scripts/release.mjs stamp "$VERSION"
+
       - name: Build the macOS disk image
-        if: steps.plan.outputs.version != '' && matrix.name == 'macos'
+        if: steps.plan.outputs.version != ''
         run: |
           npm ci --ignore-scripts
           npm run tauri build -- --target universal-apple-darwin --bundles dmg
@@ -169,21 +226,86 @@ jobs:
         env:
           VERSION: ${{ steps.plan.outputs.version }}
         run: |
-          V="$VERSION"
           mkdir -p out
-          if [ "${{ matrix.name }}" = linux ]; then
-            cp src-tauri/target/release/bundle/appimage/*.AppImage "out/Vislo_${V}_amd64.AppImage"
-            cp src-tauri/target/release/bundle/deb/*.deb "out/Vislo_${V}_amd64.deb"
-          else
-            cp src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg "out/Vislo_${V}_universal.dmg"
-          fi
+          cp src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg "out/Vislo_${VERSION}_universal.dmg"
           ls -l out
 
       - name: Upload release assets
         if: steps.plan.outputs.version != ''
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: release-${{ matrix.name }}
+          name: release-macos
+          # a single directory would be stored without its `out/` prefix; a second path at the workspace
+          # root keeps the prefix, so every platform's files merge into the same out/ in `publish`
+          path: |
+            out/
+            plan.json
+          if-no-files-found: error
+          retention-days: 7
+
+  build-macos-intel:
+    needs: build-macos
+    if: ${{ !cancelled() && needs.build-macos.result != 'success' && !(startsWith(github.event.head_commit.message, 'chore(release):') && github.event.head_commit.author.name == 'github-actions[bot]') }}
+    runs-on: macos-15-intel
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # the same plan the Windows job runs: same commits, same version
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec
+        with:
+          toolchain: stable
+          targets: aarch64-apple-darwin,x86_64-apple-darwin # one universal binary for Apple silicon and Intel
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: src-tauri
+
+      - name: Plan the version
+        id: plan
+        run: |
+          node scripts/release.mjs plan > plan.json
+          VERSION=$(node -p "require('./plan.json').version || ''")
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "Next version: ${VERSION:-none}"
+
+      - name: Stamp the version
+        if: steps.plan.outputs.version != ''
+        env:
+          VERSION: ${{ steps.plan.outputs.version }}
+        run: node scripts/release.mjs stamp "$VERSION"
+
+      - name: Build the macOS disk image
+        if: steps.plan.outputs.version != ''
+        run: |
+          npm ci --ignore-scripts
+          npm run tauri build -- --target universal-apple-darwin --bundles dmg
+
+      - name: Collect release assets
+        if: steps.plan.outputs.version != ''
+        env:
+          VERSION: ${{ steps.plan.outputs.version }}
+        run: |
+          mkdir -p out
+          cp src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg "out/Vislo_${VERSION}_universal.dmg"
+          ls -l out
+
+      - name: Upload release assets
+        if: steps.plan.outputs.version != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-macos
           # a single directory would be stored without its `out/` prefix; a second path at the workspace
           # root keeps the prefix, so every platform's files merge into the same out/ in `publish`
           path: |
@@ -193,8 +315,8 @@ jobs:
           retention-days: 7
 
   publish:
-    needs: [ci, build, build-unix]
-    # the Windows build and the gates are mandatory; the unix builds are best effort (see build-unix)
+    needs: [ci, build, build-linux, build-macos, build-macos-intel]
+    # the Windows build and the gates are mandatory; the unix builds are best effort (see build-linux)
     if: ${{ !cancelled() && needs.ci.result == 'success' && needs.build.result == 'success' && needs.build.outputs.version != '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15 # recent publish steps took under 1 min
@@ -221,7 +343,7 @@ jobs:
           merge-multiple: true # out/ and notes.md from every platform job land in one tree
 
       - name: Report skipped platforms
-        if: needs.build-unix.result != 'success'
+        if: needs.build-linux.result != 'success' || (needs.build-macos.result != 'success' && needs.build-macos-intel.result != 'success')
         run: echo "::warning::a macOS or Linux build did not finish; this release ships without its packages"
 
       # Signed provenance (Sigstore) ties each binary to this workflow run and commit;
