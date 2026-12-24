@@ -6,6 +6,7 @@ mod bench;
 mod boot;
 mod cli;
 mod clipboard;
+mod natural;
 mod original;
 mod paths;
 mod pool;
