@@ -28,6 +28,13 @@ export default {
   "aria.info": "Informazioni sull’immagine",
   "aria.menu": "Azioni sull’immagine",
 
+  "keys.title": "Scorciatoie da tastiera",
+  "keys.skip": "Salta 10 immagini",
+  "keys.ends": "Prima / ultima immagine",
+  "keys.zoom": "Ingrandisci / riduci",
+  "keys.fit": "Adatta alla finestra",
+  "keys.actual": "Dimensioni reali (100%)",
+
   "panel.viewing": "Visualizzazione",
   "panel.slideshow": "Presentazione",
   "panel.window": "Finestra",

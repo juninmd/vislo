@@ -28,6 +28,13 @@ export default {
   "aria.info": "Información de la imagen",
   "aria.menu": "Acciones de la imagen",
 
+  "keys.title": "Atajos de teclado",
+  "keys.skip": "Saltar 10 imágenes",
+  "keys.ends": "Primera / última imagen",
+  "keys.zoom": "Acercar / alejar",
+  "keys.fit": "Ajustar a la ventana",
+  "keys.actual": "Tamaño real (100%)",
+
   "panel.viewing": "Visualización",
   "panel.slideshow": "Presentación",
   "panel.window": "Ventana",

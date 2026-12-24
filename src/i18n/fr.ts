@@ -28,6 +28,13 @@ export default {
   "aria.info": "Informations sur l’image",
   "aria.menu": "Actions sur l’image",
 
+  "keys.title": "Raccourcis clavier",
+  "keys.skip": "Avancer / reculer de 10 images",
+  "keys.ends": "Première / dernière image",
+  "keys.zoom": "Zoom avant / arrière",
+  "keys.fit": "Ajuster à la fenêtre",
+  "keys.actual": "Taille réelle (100 %)",
+
   "panel.viewing": "Affichage",
   "panel.slideshow": "Diaporama",
   "panel.window": "Fenêtre",

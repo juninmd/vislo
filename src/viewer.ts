@@ -19,6 +19,7 @@ import { menuItems } from "./menu-items";
 import { type Dir, jumpIndex, preloadWindow, stepIndex } from "./nav";
 import { withinBudget } from "./cache-budget";
 import { Sharpener } from "./sharp";
+import { ShortcutHelp } from "./shortcut-help";
 import { Slide } from "./slide";
 import { Slideshow } from "./slideshow";
 import { canSlideshow, nextSlide } from "./slideshow-logic";
@@ -54,6 +55,7 @@ export class Viewer implements Controller {
   private zoom: ZoomControls;
   private commands: Commands;
   private menu: ContextMenu;
+  private help: ShortcutHelp;
 
   constructor(
     private readonly app: HTMLElement,
@@ -65,6 +67,7 @@ export class Viewer implements Controller {
     this.zoom = new ZoomControls(() => this.current, this.hud);
     this.commands = new Commands({ path: () => this.album?.files[this.index] ?? null, notify: (t, ok) => this.notify(t, ok) }, open);
     this.menu = new ContextMenu(this.q("#ctxmenu"));
+    this.help = new ShortcutHelp(this.q("#keys"));
     this.strip = new Filmstrip(this.q("#strip"), {
       select: (i) => this.jumpTo(i),
       step: (d) => this.go(d),
@@ -443,6 +446,10 @@ export class Viewer implements Controller {
     if (this.leaveShow(this.q("#panel").classList.contains("show"))) return;
     const opening = this.q("#panel").classList.toggle("show");
     if (opening && matchMedia("(max-width: 620px)").matches) this.info.close();
+  }
+  showShortcuts(): void {
+    this.leaveShow(false);
+    this.help.show();
   }
   toggleFullscreen = (): void => void chrome.toggleFullscreen();
   closeWindow = (): void => void chrome.closeWindow();

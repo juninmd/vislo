@@ -27,6 +27,13 @@ export const en = {
   "aria.info": "Image information",
   "aria.menu": "Image actions",
 
+  "keys.title": "Keyboard shortcuts",
+  "keys.skip": "Skip 10 images",
+  "keys.ends": "First / last image",
+  "keys.zoom": "Zoom in / out",
+  "keys.fit": "Fit to window",
+  "keys.actual": "Actual size (100%)",
+
   "panel.viewing": "Viewing",
   "panel.slideshow": "Slideshow",
   "panel.window": "Window",

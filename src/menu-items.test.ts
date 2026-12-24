@@ -3,7 +3,7 @@ import { titleFor } from "./hud";
 import { type MenuActions, menuItems } from "./menu-items";
 
 const noop = () => {};
-const actions: MenuActions = { command: noop, toggleInfo: noop, toggleSlideshow: noop, toggleStrip: noop, toggleGallery: noop, toggleFullscreen: noop, toggleSettings: noop };
+const actions: MenuActions = { command: noop, toggleInfo: noop, toggleSlideshow: noop, toggleStrip: noop, toggleGallery: noop, toggleFullscreen: noop, toggleSettings: noop, showShortcuts: noop };
 const labelled = (hasPicture: boolean) => menuItems(actions, hasPicture).flatMap((e) => (e === "separator" ? [] : [e]));
 
 describe("menuItems", () => {

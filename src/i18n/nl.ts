@@ -28,6 +28,13 @@ export default {
   "aria.info": "Afbeeldingsinformatie",
   "aria.menu": "Afbeeldingsacties",
 
+  "keys.title": "Sneltoetsen",
+  "keys.skip": "10 afbeeldingen overslaan",
+  "keys.ends": "Eerste / laatste afbeelding",
+  "keys.zoom": "In- / uitzoomen",
+  "keys.fit": "Aanpassen aan venster",
+  "keys.actual": "Werkelijke grootte (100%)",
+
   "panel.viewing": "Weergave",
   "panel.slideshow": "Diavoorstelling",
   "panel.window": "Venster",

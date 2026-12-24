@@ -151,6 +151,11 @@
       <button id="prev" class="nav" data-i18n-tip="nav.prev" data-keys="←" title="Previous image (←)" aria-label="Previous image"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
       <button id="next" class="nav" data-i18n-tip="nav.next" data-keys="→" title="Next image (→)" aria-label="Next image"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
       <div id="hover" aria-hidden="true"></div>
+      <dialog id="keys" aria-labelledby="keys-title">
+        <h2 id="keys-title" data-i18n="keys.title">Keyboard shortcuts</h2>
+        <button type="button" data-i18n-tip="hud.close" title="Close" aria-label="Close">✕</button>
+        <dl></dl>
+      </dialog>
       <div id="ctxmenu" role="menu" data-i18n-aria="aria.menu" aria-label="Image actions" hidden></div>
       <div id="strip" data-i18n-aria="hud.filmstrip" aria-label="Filmstrip"></div>
     </div>
