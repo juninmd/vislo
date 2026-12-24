@@ -44,6 +44,7 @@ export default {
   "panel.hover": "ストリップ上でホバープレビュー",
   "panel.display": "各画像の表示時間（秒）",
   "panel.fade": "クロスフェード（秒）",
+  "panel.shuffle": "ランダムな順序",
   "panel.maximized": "最大化して開く",
   "panel.fullscreenStart": "全画面で開く",
   "panel.nextLaunch": "（次回起動時）",

@@ -77,7 +77,7 @@ reabre arquivos em dezenas de milissegundos. O escopo é pequeno de propósito: 
 * **Visualizador padrão:** registra-se para os tipos de imagem que você marcar.
 * **Painel de configurações** (ícone de engrenagem): roda, tela cheia ao iniciar, controles que somem, fundo
   (escuro / preto / transparente), redução nítida, prévia instantânea, filmstrip 3D, prévia ao passar o mouse,
-  tempos da apresentação, modo bandeja e atualizações. Salvo na pasta de configuração do app.
+  tempos e ordem (sequencial ou aleatória) da apresentação, modo bandeja e atualizações. Salvo na pasta de configuração do app.
 
 ## Tour
 

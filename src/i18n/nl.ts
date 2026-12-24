@@ -44,6 +44,7 @@ export default {
   "panel.hover": "Voorbeeld bij aanwijzen van de filmstrip",
   "panel.display": "Elke afbeelding tonen gedurende (s)",
   "panel.fade": "Overvloeien (s)",
+  "panel.shuffle": "Willekeurige volgorde",
   "panel.maximized": "Gemaximaliseerd openen",
   "panel.fullscreenStart": "Op volledig scherm openen",
   "panel.nextLaunch": "(bij volgende start)",

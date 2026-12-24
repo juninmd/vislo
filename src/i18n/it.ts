@@ -44,6 +44,7 @@ export default {
   "panel.hover": "Anteprima al passaggio sulla striscia",
   "panel.display": "Mostra ogni immagine per (s)",
   "panel.fade": "Dissolvenza (s)",
+  "panel.shuffle": "Ordine casuale",
   "panel.maximized": "Apri ingrandita",
   "panel.fullscreenStart": "Apri a schermo intero",
   "panel.nextLaunch": "(al prossimo avvio)",

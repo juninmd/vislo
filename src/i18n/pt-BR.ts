@@ -44,6 +44,7 @@ export default {
   "panel.hover": "Prévia ao passar o mouse na tira",
   "panel.display": "Exibir cada imagem por (s)",
   "panel.fade": "Transição suave (s)",
+  "panel.shuffle": "Ordem aleatória",
   "panel.maximized": "Abrir maximizado",
   "panel.fullscreenStart": "Abrir em tela cheia",
   "panel.nextLaunch": "(próxima abertura)",

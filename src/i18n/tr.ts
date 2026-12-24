@@ -44,6 +44,7 @@ export default {
   "panel.hover": "Şerit üzerinde gezinirken önizleme",
   "panel.display": "Her görüntüyü göster (sn)",
   "panel.fade": "Geçiş (sn)",
+  "panel.shuffle": "Rastgele sıra",
   "panel.maximized": "Büyütülmüş aç",
   "panel.fullscreenStart": "Tam ekranda aç",
   "panel.nextLaunch": "(sonraki açılışta)",

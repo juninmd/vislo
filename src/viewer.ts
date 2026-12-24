@@ -21,7 +21,7 @@ import { withinBudget } from "./cache-budget";
 import { Sharpener } from "./sharp";
 import { Slide } from "./slide";
 import { Slideshow } from "./slideshow";
-import { canSlideshow, nextSlide } from "./slideshow-logic";
+import { canSlideshow, nextSlide, Shuffle } from "./slideshow-logic";
 import { loadPreview, slideshowFullscreen, type Transition, Transitioner } from "./transitions";
 import { ZoomControls } from "./zoom-controls";
 import type { Box } from "./zoom";
@@ -51,6 +51,7 @@ export class Viewer implements Controller {
   private hover: HoverPreview;
   private info: InfoPanel;
   private slideshow: Slideshow;
+  private shuffle = new Shuffle();
   private zoom: ZoomControls;
   private commands: Commands;
   private menu: ContextMenu;
@@ -91,6 +92,8 @@ export class Viewer implements Controller {
       changed: (running) => {
         this.app.classList.toggle("slideshow", running);
         fullscreen(running);
+        this.shuffle = new Shuffle(); // every show has an order of its own
+        if (running) this.warm(this.index);
       },
     });
     new ResizeObserver(() => {
@@ -240,8 +243,8 @@ export class Viewer implements Controller {
   }
 
   private advance(fadeMs: number): boolean {
-    const next = this.album && nextSlide(this.target, this.album.files.length);
-    if (next === null || next === undefined) return false;
+    const next = this.nextInShow();
+    if (next === null) return false;
     this.target = next;
     void this.show(next, 1, { kind: "fade", ms: fadeMs });
     return true;
@@ -324,6 +327,11 @@ export class Viewer implements Controller {
     this.warm(this.index);
   }
 
+  private nextInShow(): number | null {
+    const len = this.album?.files.length ?? 0;
+    return this.settings.slideshow_shuffle ? this.shuffle.after(this.target, len) : nextSlide(this.target, len);
+  }
+
   /** The neighbours worth keeping decoded, trimmed so huge pictures cannot exhaust memory. */
   private preload(index: number): number[] {
     return withinBudget(preloadWindow(index, this.album?.files.length ?? 0, this.dir), (i) => this.cache.bytes(i));
@@ -332,6 +340,9 @@ export class Viewer implements Controller {
   private warm(index: number): void {
     const files = this.album?.files ?? [];
     for (const i of this.preload(index)) this.cache.prefetch(i);
+    // Shuffled, or back to the first after the last: the next picture of a show need not be a neighbour.
+    const upcoming = this.slideshow.running ? this.nextInShow() : null;
+    if (upcoming !== null) this.cache.prefetch(upcoming);
     if (!this.settings.embedded_preview) return;
     // The stand-ins of the next and previous pictures are cheap to prepare and save the wait a step
     // otherwise has while the full picture decodes.

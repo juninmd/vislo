@@ -43,6 +43,7 @@ export const en = {
   "panel.hover": "Filmstrip hover preview",
   "panel.display": "Show each picture for (s)",
   "panel.fade": "Cross-fade (s)",
+  "panel.shuffle": "Random order",
   "panel.maximized": "Open maximized",
   "panel.fullscreenStart": "Open in fullscreen",
   "panel.nextLaunch": "(next launch)",

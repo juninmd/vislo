@@ -44,6 +44,7 @@ export default {
   "panel.hover": "縮圖列滑過預覽",
   "panel.display": "每張圖片顯示時間（秒）",
   "panel.fade": "淡入淡出（秒）",
+  "panel.shuffle": "隨機順序",
   "panel.maximized": "以最大化開啟",
   "panel.fullscreenStart": "以全螢幕開啟",
   "panel.nextLaunch": "（下次啟動生效）",

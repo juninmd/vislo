@@ -46,6 +46,8 @@ pub struct Settings {
     pub gallery_square: bool,
     pub slideshow_display_ms: u32,
     pub slideshow_fade_ms: u32,
+    /// Slideshow in random order, no picture twice until all were shown.
+    pub slideshow_shuffle: bool,
     /// Closing the window parks it in the tray, so the next open skips the WebView start-up.
     pub keep_ready: bool,
     /// Launch parked when the user signs in (only meaningful with `keep_ready`).
@@ -75,6 +77,7 @@ impl Default for Settings {
             gallery_square: true,
             slideshow_display_ms: 4000, // 4 s per picture, 1 s fade
             slideshow_fade_ms: 1000,
+            slideshow_shuffle: false,
             keep_ready: false,
             start_with_windows: false,
             check_updates: true,
@@ -336,6 +339,7 @@ mod tests {
         let p = load(&dir.join("partial.json"));
         assert_eq!(p.wheel, WheelMode::Navigate);
         assert!(p.autohide_controls); // missing fields take defaults
+        assert!(!p.slideshow_shuffle);
         std::fs::write(dir.join("junk.json"), b"{{{").unwrap();
         assert_eq!(load(&dir.join("junk.json")), Settings::default());
         assert_eq!(load(&dir.join("absent.json")), Settings::default());
