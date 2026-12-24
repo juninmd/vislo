@@ -75,6 +75,8 @@ reabre arquivos em dezenas de milissegundos. O escopo é pequeno de propósito: 
   apagar a imagem exibida abre a vizinha.
 * **Decodificação robusta:** imagens enormes ou corrompidas são recusadas com mensagem, sem derrubar o app.
 * **Visualizador padrão:** registra-se para os tipos de imagem que você marcar.
+* **Leitor de tela:** a foto tem nome, a troca de foto é anunciada com a posição na pasta (menos na apresentação de
+  slides) e os botões da barra dizem se estão ligados.
 * **Painel de configurações** (ícone de engrenagem): roda, tela cheia ao iniciar, controles que somem, fundo
   (escuro / preto / transparente), redução nítida, prévia instantânea, filmstrip 3D, prévia ao passar o mouse,
   tempos e ordem (sequencial ou aleatória) da apresentação, modo bandeja e atualizações. Salvo na pasta de configuração do app.

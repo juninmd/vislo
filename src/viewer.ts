@@ -1,3 +1,4 @@
+import { watchPressed } from "./a11y";
 import { appear, bump, settle } from "./anim";
 import { previewSrc, type Album, type Settings, setSettings, type WheelMode } from "./api";
 import { boot as bootData, prefetchPreview, takeReadyPreview } from "./boot";
@@ -91,6 +92,7 @@ export class Viewer implements Controller {
       advance: (ms) => this.advance(ms),
       changed: (running) => {
         this.app.classList.toggle("slideshow", running);
+        this.hud.announce(!running);
         fullscreen(running);
         this.shuffle = new Shuffle(); // every show has an order of its own
         if (running) this.warm(this.index);
@@ -109,6 +111,7 @@ export class Viewer implements Controller {
     });
     bindButtons(app, this);
     bindInput(this);
+    watchPressed(app);
     this.applySettings(settings);
   }
 
@@ -286,8 +289,10 @@ export class Viewer implements Controller {
   }
 
   private fill(slide: Slide, loaded: Loaded, ok: boolean, path: string): void {
-    if (ok) slide.setImage(loaded.img, isVector(path));
-    else slide.setError(t("msg.invalidImage", { name: basename(path) }));
+    if (ok) {
+      loaded.img.alt = basename(path);
+      slide.setImage(loaded.img, isVector(path));
+    } else slide.setError(t("msg.invalidImage", { name: basename(path) }));
     slide.layout(this.stageBox());
     if (slide === this.current) {
       this.updateHud(this.album!, this.index); // the size is only known now
