@@ -1,3 +1,4 @@
+import { spokenPosition } from "./a11y";
 import type { Box } from "./zoom";
 
 const IDLE_MS = 2000; // the action bar hides 2 s after the last input
@@ -22,11 +23,19 @@ export class Hud {
     this.q("#dims").textContent = px ? `${px.w} × ${px.h}` : "";
     this.q("#count").textContent = `${index + 1} / ${total}`;
     this.q("#caption").textContent = name;
+    // Called again once the size is known: the same words must not be announced twice.
+    const spoken = spokenPosition(name, index, total);
+    if (this.q("#spoken").textContent !== spoken) this.q("#spoken").textContent = spoken;
   }
 
   /** Forgets the picture: the empty screen must not name one. */
   clearPicture(): void {
-    for (const sel of ["#name", "#dims", "#count", "#caption"]) this.q(sel).textContent = "";
+    for (const sel of ["#name", "#dims", "#count", "#caption", "#spoken"]) this.q(sel).textContent = "";
+  }
+
+  /** Pictures that change by themselves (a slideshow) are not announced one by one. */
+  announce(on: boolean): void {
+    this.q("#spoken").setAttribute("aria-live", on ? "polite" : "off");
   }
 
   /** `ok` marks a confirmation: only problems get the warning colours. */
