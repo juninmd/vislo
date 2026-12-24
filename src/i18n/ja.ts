@@ -28,6 +28,13 @@ export default {
   "aria.info": "画像の情報",
   "aria.menu": "画像の操作",
 
+  "keys.title": "キーボードショートカット",
+  "keys.skip": "10 枚スキップ",
+  "keys.ends": "最初 / 最後の画像",
+  "keys.zoom": "拡大 / 縮小",
+  "keys.fit": "ウィンドウに合わせる",
+  "keys.actual": "実際のサイズ (100%)",
+
   "panel.viewing": "表示",
   "panel.slideshow": "スライドショー",
   "panel.window": "ウィンドウ",

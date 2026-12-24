@@ -28,6 +28,13 @@ export default {
   "aria.info": "이미지 정보",
   "aria.menu": "이미지 작업",
 
+  "keys.title": "키보드 단축키",
+  "keys.skip": "이미지 10장 건너뛰기",
+  "keys.ends": "첫 / 마지막 이미지",
+  "keys.zoom": "확대 / 축소",
+  "keys.fit": "창에 맞춤",
+  "keys.actual": "실제 크기 (100%)",
+
   "panel.viewing": "보기",
   "panel.slideshow": "슬라이드 쇼",
   "panel.window": "창",

@@ -28,6 +28,13 @@ export default {
   "aria.info": "圖片資訊",
   "aria.menu": "圖片操作",
 
+  "keys.title": "鍵盤快速鍵",
+  "keys.skip": "跳過 10 張圖片",
+  "keys.ends": "第一張 / 最後一張圖片",
+  "keys.zoom": "放大 / 縮小",
+  "keys.fit": "符合視窗大小",
+  "keys.actual": "實際大小 (100%)",
+
   "panel.viewing": "檢視",
   "panel.slideshow": "投影片",
   "panel.window": "視窗",

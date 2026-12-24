@@ -28,6 +28,13 @@ export default {
   "aria.info": "Görüntü bilgileri",
   "aria.menu": "Görüntü işlemleri",
 
+  "keys.title": "Klavye kısayolları",
+  "keys.skip": "10 resim atla",
+  "keys.ends": "İlk / son resim",
+  "keys.zoom": "Yakınlaştır / uzaklaştır",
+  "keys.fit": "Pencereye sığdır",
+  "keys.actual": "Gerçek boyut (%100)",
+
   "panel.viewing": "Görüntüleme",
   "panel.slideshow": "Slayt gösterisi",
   "panel.window": "Pencere",

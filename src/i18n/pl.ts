@@ -28,6 +28,13 @@ export default {
   "aria.info": "Informacje o obrazie",
   "aria.menu": "Akcje na obrazie",
 
+  "keys.title": "Skróty klawiszowe",
+  "keys.skip": "Pomiń 10 obrazów",
+  "keys.ends": "Pierwszy / ostatni obraz",
+  "keys.zoom": "Powiększ / pomniejsz",
+  "keys.fit": "Dopasuj do okna",
+  "keys.actual": "Rzeczywisty rozmiar (100%)",
+
   "panel.viewing": "Wyświetlanie",
   "panel.slideshow": "Pokaz slajdów",
   "panel.window": "Okno",
