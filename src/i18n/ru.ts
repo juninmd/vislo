@@ -44,6 +44,7 @@ export default {
   "panel.hover": "Предпросмотр при наведении на ленту",
   "panel.display": "Показывать каждое изображение (с)",
   "panel.fade": "Плавный переход (с)",
+  "panel.shuffle": "Случайный порядок",
   "panel.maximized": "Открывать развёрнутым",
   "panel.fullscreenStart": "Открывать на весь экран",
   "panel.nextLaunch": "(при следующем запуске)",

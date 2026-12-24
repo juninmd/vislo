@@ -44,6 +44,7 @@ export default {
   "panel.hover": "缩略图栏悬停预览",
   "panel.display": "每张图片显示时间（秒）",
   "panel.fade": "淡入淡出（秒）",
+  "panel.shuffle": "随机顺序",
   "panel.maximized": "最大化打开",
   "panel.fullscreenStart": "全屏打开",
   "panel.nextLaunch": "（下次启动生效）",

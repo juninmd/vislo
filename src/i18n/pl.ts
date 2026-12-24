@@ -44,6 +44,7 @@ export default {
   "panel.hover": "Podgląd po najechaniu na pasek",
   "panel.display": "Pokazuj każdy obraz przez (s)",
   "panel.fade": "Płynne przejście (s)",
+  "panel.shuffle": "Losowa kolejność",
   "panel.maximized": "Otwieraj zmaksymalizowane",
   "panel.fullscreenStart": "Otwieraj na pełnym ekranie",
   "panel.nextLaunch": "(przy następnym uruchomieniu)",

@@ -44,6 +44,7 @@ export default {
   "panel.hover": "Vorschau beim Überfahren des Filmstreifens",
   "panel.display": "Jedes Bild anzeigen für (s)",
   "panel.fade": "Überblendung (s)",
+  "panel.shuffle": "Zufällige Reihenfolge",
   "panel.maximized": "Maximiert öffnen",
   "panel.fullscreenStart": "Im Vollbild öffnen",
   "panel.nextLaunch": "(beim nächsten Start)",

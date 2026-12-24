@@ -17,6 +17,7 @@ const settings = {
   gallery_square: true,
   slideshow_display_ms: 4000,
   slideshow_fade_ms: 1000,
+  slideshow_shuffle: false,
   keep_ready: false,
   start_with_windows: false,
   check_updates: true,

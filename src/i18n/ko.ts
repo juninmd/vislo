@@ -44,6 +44,7 @@ export default {
   "panel.hover": "필름스트립 마우스 오버 미리보기",
   "panel.display": "이미지당 표시 시간(초)",
   "panel.fade": "크로스페이드(초)",
+  "panel.shuffle": "무작위 순서",
   "panel.maximized": "최대화하여 열기",
   "panel.fullscreenStart": "전체 화면으로 열기",
   "panel.nextLaunch": "(다음 실행 시)",

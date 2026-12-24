@@ -44,6 +44,7 @@ export default {
   "panel.hover": "Aperçu au survol du bandeau",
   "panel.display": "Afficher chaque image pendant (s)",
   "panel.fade": "Fondu enchaîné (s)",
+  "panel.shuffle": "Ordre aléatoire",
   "panel.maximized": "Ouvrir agrandi",
   "panel.fullscreenStart": "Ouvrir en plein écran",
   "panel.nextLaunch": "(au prochain lancement)",
