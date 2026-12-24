@@ -3,6 +3,11 @@ import type { Box } from "./zoom";
 const IDLE_MS = 2000; // the action bar hides 2 s after the last input
 const ZOOM_TIP_MS = 2000; // the zoom readout fades after 2 s
 const MSG_MS = 3500;
+/**
+ * The controls never vanish from under a resting pointer or from around the keyboard focus. A slideshow is the
+ * exception: its button may well have the focus, and the show wants nothing but the picture.
+ */
+const IN_USE = ".hud:hover, #app:not(.slideshow) :is(.hud button, .nav):focus-visible";
 
 /** Window title: `name (W × H) — Vislo`, without the size while it is still unknown. */
 export const titleFor = (name: string, px: Box | null): string => `${name}${px ? ` (${px.w} × ${px.h})` : ""} — Vislo`;
@@ -58,10 +63,9 @@ export class Hud {
     if (autohide) this.armIdle();
   }
 
-  /** The bar never vanishes from under a resting pointer: it waits until the pointer leaves. */
   private armIdle(): void {
     this.timers.idle = window.setTimeout(() => {
-      if (this.q(".hud").matches(":hover")) this.armIdle();
+      if (this.app.querySelector(IN_USE)) this.armIdle();
       else this.app.classList.add("idle");
     }, IDLE_MS);
   }
