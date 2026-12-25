@@ -8,7 +8,7 @@ import type { Slide } from "./slide";
 const WHEEL_ZOOM = 0.002;
 
 /** On/off keys act once per press: a held key would flicker, and a held Escape would go on to close the window. */
-const ONCE = new Set(["1", "t", "g", "i", "s", "f", "f5", "f11", "escape"]);
+const ONCE = new Set(["1", "t", "g", "i", "s", "f", "f5", "f11", "escape", "?", "f1"]);
 
 export interface Controller {
   readonly stage: HTMLElement;
@@ -31,6 +31,7 @@ export interface Controller {
   toggleInfo(): void;
   toggleSlideshow(): void;
   toggleSettings(): void;
+  showShortcuts(): void;
   toggleFullscreen(): void;
   escape(): void;
   closeWindow(): void;
@@ -130,7 +131,7 @@ export function bindInput(ctl: Controller): void {
     if (e.repeat && ONCE.has(k.toLowerCase())) return e.preventDefault();
     // The gallery moves its own focus and keeps the arrows, letters and zoom keys for itself.
     // Ctrl + arrows, + or - are among them: they would change the picture hidden behind the grid.
-    if (ctl.galleryOpen() && !(e.ctrlKey ? /^[cop]$/i : /^(g|Escape|F11)$/i).test(k)) return;
+    if (ctl.galleryOpen() && !(e.ctrlKey ? /^[cop]$/i : /^(g|\?|Escape|F1|F11)$/i).test(k)) return;
     if (e.ctrlKey) {
       const lower = k.toLowerCase();
       let handled = true;
@@ -167,6 +168,7 @@ export function bindInput(ctl: Controller): void {
     else if (k === "i" || k === "I") ctl.toggleInfo();
     else if (k === "s" || k === "S" || k === "F5") ctl.toggleSlideshow();
     else if (k === "f" || k === "F" || k === "F11") ctl.toggleFullscreen();
+    else if (k === "?" || k === "F1") ctl.showShortcuts();
     else if (k === "Escape") ctl.escape();
     else return;
     e.preventDefault();

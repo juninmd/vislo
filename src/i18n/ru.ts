@@ -28,6 +28,13 @@ export default {
   "aria.info": "Сведения об изображении",
   "aria.menu": "Действия с изображением",
 
+  "keys.title": "Сочетания клавиш",
+  "keys.skip": "Пропустить 10 изображений",
+  "keys.ends": "Первое / последнее изображение",
+  "keys.zoom": "Увеличить / уменьшить",
+  "keys.fit": "По размеру окна",
+  "keys.actual": "Реальный размер (100%)",
+
   "panel.viewing": "Просмотр",
   "panel.slideshow": "Слайд-шоу",
   "panel.window": "Окно",
@@ -44,6 +51,7 @@ export default {
   "panel.hover": "Предпросмотр при наведении на ленту",
   "panel.display": "Показывать каждое изображение (с)",
   "panel.fade": "Плавный переход (с)",
+  "panel.shuffle": "Случайный порядок",
   "panel.maximized": "Открывать развёрнутым",
   "panel.fullscreenStart": "Открывать на весь экран",
   "panel.nextLaunch": "(при следующем запуске)",

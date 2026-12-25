@@ -10,6 +10,7 @@ export interface MenuActions {
   toggleGallery(): void;
   toggleFullscreen(): void;
   toggleSettings(): void;
+  showShortcuts(): void;
 }
 
 /**
@@ -35,5 +36,6 @@ export function menuItems(a: MenuActions, hasPicture: boolean, path?: string): M
     { label: t("hud.gallery"), hint: "G", disabled: !hasPicture, run: () => a.toggleGallery() },
     { label: t("hud.fullscreen"), hint: "F", run: () => a.toggleFullscreen() },
     { label: t("hud.settings"), run: () => a.toggleSettings() },
+    { label: t("keys.title"), hint: "?", run: () => a.showShortcuts() },
   ];
 }

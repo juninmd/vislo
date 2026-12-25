@@ -28,6 +28,13 @@ export default {
   "aria.info": "Informations sur l’image",
   "aria.menu": "Actions sur l’image",
 
+  "keys.title": "Raccourcis clavier",
+  "keys.skip": "Avancer / reculer de 10 images",
+  "keys.ends": "Première / dernière image",
+  "keys.zoom": "Zoom avant / arrière",
+  "keys.fit": "Ajuster à la fenêtre",
+  "keys.actual": "Taille réelle (100 %)",
+
   "panel.viewing": "Affichage",
   "panel.slideshow": "Diaporama",
   "panel.window": "Fenêtre",
@@ -44,6 +51,7 @@ export default {
   "panel.hover": "Aperçu au survol du bandeau",
   "panel.display": "Afficher chaque image pendant (s)",
   "panel.fade": "Fondu enchaîné (s)",
+  "panel.shuffle": "Ordre aléatoire",
   "panel.maximized": "Ouvrir agrandi",
   "panel.fullscreenStart": "Ouvrir en plein écran",
   "panel.nextLaunch": "(au prochain lancement)",

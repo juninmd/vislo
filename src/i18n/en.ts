@@ -27,6 +27,13 @@ export const en = {
   "aria.info": "Image information",
   "aria.menu": "Image actions",
 
+  "keys.title": "Keyboard shortcuts",
+  "keys.skip": "Skip 10 images",
+  "keys.ends": "First / last image",
+  "keys.zoom": "Zoom in / out",
+  "keys.fit": "Fit to window",
+  "keys.actual": "Actual size (100%)",
+
   "panel.viewing": "Viewing",
   "panel.slideshow": "Slideshow",
   "panel.window": "Window",
@@ -43,6 +50,7 @@ export const en = {
   "panel.hover": "Filmstrip hover preview",
   "panel.display": "Show each picture for (s)",
   "panel.fade": "Cross-fade (s)",
+  "panel.shuffle": "Random order",
   "panel.maximized": "Open maximized",
   "panel.fullscreenStart": "Open in fullscreen",
   "panel.nextLaunch": "(next launch)",

@@ -28,6 +28,13 @@ export default {
   "aria.info": "画像の情報",
   "aria.menu": "画像の操作",
 
+  "keys.title": "キーボードショートカット",
+  "keys.skip": "10 枚スキップ",
+  "keys.ends": "最初 / 最後の画像",
+  "keys.zoom": "拡大 / 縮小",
+  "keys.fit": "ウィンドウに合わせる",
+  "keys.actual": "実際のサイズ (100%)",
+
   "panel.viewing": "表示",
   "panel.slideshow": "スライドショー",
   "panel.window": "ウィンドウ",
@@ -44,6 +51,7 @@ export default {
   "panel.hover": "ストリップ上でホバープレビュー",
   "panel.display": "各画像の表示時間（秒）",
   "panel.fade": "クロスフェード（秒）",
+  "panel.shuffle": "ランダムな順序",
   "panel.maximized": "最大化して開く",
   "panel.fullscreenStart": "全画面で開く",
   "panel.nextLaunch": "（次回起動時）",

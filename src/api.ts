@@ -68,6 +68,7 @@ export interface Settings {
   gallery_square: boolean;
   slideshow_display_ms: number;
   slideshow_fade_ms: number;
+  slideshow_shuffle: boolean;
   keep_ready: boolean;
   start_with_windows: boolean;
   check_updates: boolean;

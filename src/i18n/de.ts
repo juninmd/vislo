@@ -28,6 +28,13 @@ export default {
   "aria.info": "Bildinformationen",
   "aria.menu": "Bildaktionen",
 
+  "keys.title": "Tastenkürzel",
+  "keys.skip": "10 Bilder überspringen",
+  "keys.ends": "Erstes / letztes Bild",
+  "keys.zoom": "Vergrößern / verkleinern",
+  "keys.fit": "An Fenster anpassen",
+  "keys.actual": "Originalgröße (100 %)",
+
   "panel.viewing": "Ansicht",
   "panel.slideshow": "Diashow",
   "panel.window": "Fenster",
@@ -44,6 +51,7 @@ export default {
   "panel.hover": "Vorschau beim Überfahren des Filmstreifens",
   "panel.display": "Jedes Bild anzeigen für (s)",
   "panel.fade": "Überblendung (s)",
+  "panel.shuffle": "Zufällige Reihenfolge",
   "panel.maximized": "Maximiert öffnen",
   "panel.fullscreenStart": "Im Vollbild öffnen",
   "panel.nextLaunch": "(beim nächsten Start)",

@@ -28,6 +28,13 @@ export default {
   "aria.info": "图片信息",
   "aria.menu": "图片操作",
 
+  "keys.title": "键盘快捷键",
+  "keys.skip": "跳过 10 张图片",
+  "keys.ends": "第一张 / 最后一张图片",
+  "keys.zoom": "放大 / 缩小",
+  "keys.fit": "适应窗口",
+  "keys.actual": "实际大小 (100%)",
+
   "panel.viewing": "查看",
   "panel.slideshow": "幻灯片",
   "panel.window": "窗口",
@@ -44,6 +51,7 @@ export default {
   "panel.hover": "缩略图栏悬停预览",
   "panel.display": "每张图片显示时间（秒）",
   "panel.fade": "淡入淡出（秒）",
+  "panel.shuffle": "随机顺序",
   "panel.maximized": "最大化打开",
   "panel.fullscreenStart": "全屏打开",
   "panel.nextLaunch": "（下次启动生效）",

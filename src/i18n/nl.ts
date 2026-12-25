@@ -28,6 +28,13 @@ export default {
   "aria.info": "Afbeeldingsinformatie",
   "aria.menu": "Afbeeldingsacties",
 
+  "keys.title": "Sneltoetsen",
+  "keys.skip": "10 afbeeldingen overslaan",
+  "keys.ends": "Eerste / laatste afbeelding",
+  "keys.zoom": "In- / uitzoomen",
+  "keys.fit": "Aanpassen aan venster",
+  "keys.actual": "Werkelijke grootte (100%)",
+
   "panel.viewing": "Weergave",
   "panel.slideshow": "Diavoorstelling",
   "panel.window": "Venster",
@@ -44,6 +51,7 @@ export default {
   "panel.hover": "Voorbeeld bij aanwijzen van de filmstrip",
   "panel.display": "Elke afbeelding tonen gedurende (s)",
   "panel.fade": "Overvloeien (s)",
+  "panel.shuffle": "Willekeurige volgorde",
   "panel.maximized": "Gemaximaliseerd openen",
   "panel.fullscreenStart": "Op volledig scherm openen",
   "panel.nextLaunch": "(bij volgende start)",

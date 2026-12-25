@@ -28,6 +28,13 @@ export default {
   "aria.info": "圖片資訊",
   "aria.menu": "圖片操作",
 
+  "keys.title": "鍵盤快速鍵",
+  "keys.skip": "跳過 10 張圖片",
+  "keys.ends": "第一張 / 最後一張圖片",
+  "keys.zoom": "放大 / 縮小",
+  "keys.fit": "符合視窗大小",
+  "keys.actual": "實際大小 (100%)",
+
   "panel.viewing": "檢視",
   "panel.slideshow": "投影片",
   "panel.window": "視窗",
@@ -44,6 +51,7 @@ export default {
   "panel.hover": "縮圖列滑過預覽",
   "panel.display": "每張圖片顯示時間（秒）",
   "panel.fade": "淡入淡出（秒）",
+  "panel.shuffle": "隨機順序",
   "panel.maximized": "以最大化開啟",
   "panel.fullscreenStart": "以全螢幕開啟",
   "panel.nextLaunch": "（下次啟動生效）",

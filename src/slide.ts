@@ -72,6 +72,7 @@ export class Slide {
     this.img = null;
     this.nat = null;
     this.el.className = "slide is-preview";
+    img.alt = ""; // a stand-in: the full picture brings the name
     this.el.replaceChildren(img);
   }
 
@@ -79,6 +80,7 @@ export class Slide {
     this.img = null;
     this.nat = null;
     this.el.className = "slide broken";
+    this.el.setAttribute("role", "alert");
     this.el.textContent = text;
   }
 
@@ -86,6 +88,7 @@ export class Slide {
     this.sharp?.remove();
     this.sharp = img;
     this.sharpKey = key;
+    img.alt = ""; // drawn over the same picture, which already has a name
     this.el.append(img);
     this.layout(this.stage);
   }

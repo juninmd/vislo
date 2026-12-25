@@ -24,6 +24,9 @@ html.handoff #app.bg-transparent { background: rgba(0, 0, 0, 0); }
 html.handoff .hud, html.handoff .nav { opacity: 0; }
 html.handoff-out #app { transition: background-color 250ms ease-out; }
 
+/* Text for screen readers only. */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
 #stage { position: absolute; inset: 0; overflow: hidden; touch-action: none; }
 #app.strip-on #stage { bottom: var(--strip-h); }
 .slide { position: absolute; inset: 0; display: grid; place-items: center; will-change: transform, opacity; }
@@ -192,6 +195,20 @@ kbd { margin-left: 6px; padding: 1px 6px; border: 1px solid #ffffff2e; border-ra
 #ctxmenu button:disabled { color: var(--dim); cursor: default; }
 #ctxmenu .hint { color: var(--dim); font-size: 12px; }
 #ctxmenu hr { margin: 4px 6px; border: 0; border-top: 1px solid #ffffff1c; }
+
+/* keyboard shortcuts */
+#keys { width: min(620px, calc(100% - 32px)); max-height: calc(100% - 32px); padding: 16px 20px 18px; background: #0c0c0ef2; color: var(--fg);
+  border: 1px solid #ffffff1c; border-radius: 12px; box-shadow: 0 8px 28px #000a; }
+#keys::backdrop { background: #0008; }
+#keys h2 { margin: 0 0 10px; font-size: 14px; }
+#keys > button { position: absolute; top: 10px; right: 12px; padding: 6px 10px; border: 0; border-radius: 6px; background: transparent; color: var(--dim); font: inherit; cursor: pointer; }
+#keys > button:hover { color: var(--fg); background: #ffffff1f; }
+#keys > button:focus-visible { outline: 2px solid var(--accent); }
+#keys dl { margin: 0; columns: 2; column-gap: 32px; }
+#keys dl div { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 5px 0; break-inside: avoid; }
+#keys dd { margin: 0; flex: none; }
+#keys kbd { font-size: 12px; color: var(--fg); }
+@media (max-width: 620px) { #keys dl { columns: 1; } }
 
 /* update banner */
 #update { position: absolute; top: 58px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 10px;

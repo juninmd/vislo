@@ -28,6 +28,13 @@ export default {
   "aria.info": "Informacje o obrazie",
   "aria.menu": "Akcje na obrazie",
 
+  "keys.title": "Skróty klawiszowe",
+  "keys.skip": "Pomiń 10 obrazów",
+  "keys.ends": "Pierwszy / ostatni obraz",
+  "keys.zoom": "Powiększ / pomniejsz",
+  "keys.fit": "Dopasuj do okna",
+  "keys.actual": "Rzeczywisty rozmiar (100%)",
+
   "panel.viewing": "Wyświetlanie",
   "panel.slideshow": "Pokaz slajdów",
   "panel.window": "Okno",
@@ -44,6 +51,7 @@ export default {
   "panel.hover": "Podgląd po najechaniu na pasek",
   "panel.display": "Pokazuj każdy obraz przez (s)",
   "panel.fade": "Płynne przejście (s)",
+  "panel.shuffle": "Losowa kolejność",
   "panel.maximized": "Otwieraj zmaksymalizowane",
   "panel.fullscreenStart": "Otwieraj na pełnym ekranie",
   "panel.nextLaunch": "(przy następnym uruchomieniu)",

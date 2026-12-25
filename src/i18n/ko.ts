@@ -28,6 +28,13 @@ export default {
   "aria.info": "이미지 정보",
   "aria.menu": "이미지 작업",
 
+  "keys.title": "키보드 단축키",
+  "keys.skip": "이미지 10장 건너뛰기",
+  "keys.ends": "첫 / 마지막 이미지",
+  "keys.zoom": "확대 / 축소",
+  "keys.fit": "창에 맞춤",
+  "keys.actual": "실제 크기 (100%)",
+
   "panel.viewing": "보기",
   "panel.slideshow": "슬라이드 쇼",
   "panel.window": "창",
@@ -44,6 +51,7 @@ export default {
   "panel.hover": "필름스트립 마우스 오버 미리보기",
   "panel.display": "이미지당 표시 시간(초)",
   "panel.fade": "크로스페이드(초)",
+  "panel.shuffle": "무작위 순서",
   "panel.maximized": "최대화하여 열기",
   "panel.fullscreenStart": "전체 화면으로 열기",
   "panel.nextLaunch": "(다음 실행 시)",

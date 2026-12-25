@@ -30,7 +30,8 @@
         <button id="update-later" type="button" data-i18n-aria="hud.dismiss" data-i18n-tip="hud.later" aria-label="Dismiss" title="Later">✕</button>
       </div>
       <div id="zoomtip" role="status" aria-live="polite"></div>
-      <div id="caption"></div>
+      <div id="caption" aria-hidden="true"></div>
+      <div id="spoken" class="sr-only" aria-live="polite"></div>
       <header class="hud">
         <span id="name"></span>
         <span id="dims"></span>
@@ -89,6 +90,7 @@
         <h3 data-i18n="panel.slideshow">Slideshow</h3>
         <label><span data-i18n="panel.display">Show each picture for (s)</span> <input type="number" id="s-display" min="0.5" max="60" step="0.5" /></label>
         <label><span data-i18n="panel.fade">Cross-fade (s)</span> <input type="number" id="s-fade" min="0" max="5" step="0.5" /></label>
+        <label class="check"><input type="checkbox" id="s-shuffle" /> <span data-i18n="panel.shuffle">Random order</span></label>
         <h3 data-i18n="panel.window">Window</h3>
         <label class="check"><input type="checkbox" id="s-max" /> <span data-i18n="panel.maximized">Open maximized</span> <em data-i18n="panel.nextLaunch">(next launch)</em></label>
         <label class="check"><input type="checkbox" id="s-fs" /> <span data-i18n="panel.fullscreenStart">Open in fullscreen</span> <em data-i18n="panel.nextLaunch">(next launch)</em></label>
@@ -151,6 +153,11 @@
       <button id="prev" class="nav" data-i18n-tip="nav.prev" data-keys="←" title="Previous image (←)" aria-label="Previous image"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
       <button id="next" class="nav" data-i18n-tip="nav.next" data-keys="→" title="Next image (→)" aria-label="Next image"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
       <div id="hover" aria-hidden="true"></div>
+      <dialog id="keys" aria-labelledby="keys-title">
+        <h2 id="keys-title" data-i18n="keys.title">Keyboard shortcuts</h2>
+        <button type="button" data-i18n-tip="hud.close" title="Close" aria-label="Close">✕</button>
+        <dl></dl>
+      </dialog>
       <div id="ctxmenu" role="menu" data-i18n-aria="aria.menu" aria-label="Image actions" hidden></div>
       <div id="strip" data-i18n-aria="hud.filmstrip" aria-label="Filmstrip"></div>
     </div>

@@ -28,6 +28,13 @@ export default {
   "aria.info": "Informações da imagem",
   "aria.menu": "Ações da imagem",
 
+  "keys.title": "Atalhos do teclado",
+  "keys.skip": "Pular 10 imagens",
+  "keys.ends": "Primeira / última imagem",
+  "keys.zoom": "Aproximar / afastar",
+  "keys.fit": "Ajustar à janela",
+  "keys.actual": "Tamanho real (100%)",
+
   "panel.viewing": "Visualização",
   "panel.slideshow": "Apresentação",
   "panel.window": "Janela",
@@ -44,6 +51,7 @@ export default {
   "panel.hover": "Prévia ao passar o mouse na tira",
   "panel.display": "Exibir cada imagem por (s)",
   "panel.fade": "Transição suave (s)",
+  "panel.shuffle": "Ordem aleatória",
   "panel.maximized": "Abrir maximizado",
   "panel.fullscreenStart": "Abrir em tela cheia",
   "panel.nextLaunch": "(próxima abertura)",

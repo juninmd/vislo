@@ -28,6 +28,13 @@ export default {
   "aria.info": "Informazioni sull’immagine",
   "aria.menu": "Azioni sull’immagine",
 
+  "keys.title": "Scorciatoie da tastiera",
+  "keys.skip": "Salta 10 immagini",
+  "keys.ends": "Prima / ultima immagine",
+  "keys.zoom": "Ingrandisci / riduci",
+  "keys.fit": "Adatta alla finestra",
+  "keys.actual": "Dimensioni reali (100%)",
+
   "panel.viewing": "Visualizzazione",
   "panel.slideshow": "Presentazione",
   "panel.window": "Finestra",
@@ -44,6 +51,7 @@ export default {
   "panel.hover": "Anteprima al passaggio sulla striscia",
   "panel.display": "Mostra ogni immagine per (s)",
   "panel.fade": "Dissolvenza (s)",
+  "panel.shuffle": "Ordine casuale",
   "panel.maximized": "Apri ingrandita",
   "panel.fullscreenStart": "Apri a schermo intero",
   "panel.nextLaunch": "(al prossimo avvio)",

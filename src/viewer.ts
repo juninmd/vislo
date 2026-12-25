@@ -1,3 +1,4 @@
+import { watchPressed } from "./a11y";
 import { appear, bump, settle } from "./anim";
 import { previewSrc, type Album, type Settings, setSettings, type WheelMode } from "./api";
 import { boot as bootData, prefetchPreview, takeReadyPreview } from "./boot";
@@ -19,9 +20,10 @@ import { menuItems } from "./menu-items";
 import { type Dir, jumpIndex, preloadWindow, stepIndex } from "./nav";
 import { withinBudget } from "./cache-budget";
 import { Sharpener } from "./sharp";
+import { ShortcutHelp } from "./shortcut-help";
 import { Slide } from "./slide";
 import { Slideshow } from "./slideshow";
-import { canSlideshow, nextSlide } from "./slideshow-logic";
+import { canSlideshow, nextSlide, Shuffle } from "./slideshow-logic";
 import { loadPreview, slideshowFullscreen, type Transition, Transitioner } from "./transitions";
 import { ZoomControls } from "./zoom-controls";
 import type { Box } from "./zoom";
@@ -51,9 +53,11 @@ export class Viewer implements Controller {
   private hover: HoverPreview;
   private info: InfoPanel;
   private slideshow: Slideshow;
+  private shuffle = new Shuffle();
   private zoom: ZoomControls;
   private commands: Commands;
   private menu: ContextMenu;
+  private help: ShortcutHelp;
 
   constructor(
     private readonly app: HTMLElement,
@@ -65,6 +69,7 @@ export class Viewer implements Controller {
     this.zoom = new ZoomControls(() => this.current, this.hud);
     this.commands = new Commands({ path: () => this.album?.files[this.index] ?? null, notify: (t, ok) => this.notify(t, ok) }, open);
     this.menu = new ContextMenu(this.q("#ctxmenu"));
+    this.help = new ShortcutHelp(this.q("#keys"));
     this.strip = new Filmstrip(this.q("#strip"), {
       select: (i) => this.jumpTo(i),
       step: (d) => this.go(d),
@@ -90,7 +95,10 @@ export class Viewer implements Controller {
       advance: (ms) => this.advance(ms),
       changed: (running) => {
         this.app.classList.toggle("slideshow", running);
+        this.hud.announce(!running);
         fullscreen(running);
+        this.shuffle = new Shuffle(); // every show has an order of its own
+        if (running) this.warm(this.index);
       },
     });
     new ResizeObserver(() => {
@@ -106,6 +114,7 @@ export class Viewer implements Controller {
     });
     bindButtons(app, this);
     bindInput(this);
+    watchPressed(app);
     this.applySettings(settings);
   }
 
@@ -238,8 +247,8 @@ export class Viewer implements Controller {
   }
 
   private advance(fadeMs: number): Promise<void> | null {
-    const next = this.album && nextSlide(this.target, this.album.files.length);
-    if (next === null || next === undefined) return null;
+    const next = this.nextInShow();
+    if (next === null) return null;
     this.target = next;
     return this.show(next, 1, { kind: "fade", ms: fadeMs });
   }
@@ -280,8 +289,10 @@ export class Viewer implements Controller {
   }
 
   private fill(slide: Slide, loaded: Loaded, ok: boolean, path: string): void {
-    if (ok) slide.setImage(loaded.img, isVector(path));
-    else slide.setError(t("msg.invalidImage", { name: basename(path) }));
+    if (ok) {
+      loaded.img.alt = basename(path);
+      slide.setImage(loaded.img, isVector(path));
+    } else slide.setError(t("msg.invalidImage", { name: basename(path) }));
     slide.layout(this.stageBox());
     if (slide === this.current) {
       this.updateHud(this.album!, this.index); // the size is only known now
@@ -321,6 +332,11 @@ export class Viewer implements Controller {
     this.warm(this.index);
   }
 
+  private nextInShow(): number | null {
+    const len = this.album?.files.length ?? 0;
+    return this.settings.slideshow_shuffle ? this.shuffle.after(this.target, len) : nextSlide(this.target, len);
+  }
+
   /** The neighbours worth keeping decoded, trimmed so huge pictures cannot exhaust memory. */
   private preload(index: number): number[] {
     return withinBudget(preloadWindow(index, this.album?.files.length ?? 0, this.dir), (i) => this.cache.bytes(i));
@@ -329,6 +345,9 @@ export class Viewer implements Controller {
   private warm(index: number): void {
     const files = this.album?.files ?? [];
     for (const i of this.preload(index)) this.cache.prefetch(i);
+    // Shuffled, or back to the first after the last: the next picture of a show need not be a neighbour.
+    const upcoming = this.slideshow.running ? this.nextInShow() : null;
+    if (upcoming !== null) this.cache.prefetch(upcoming);
     if (!this.settings.embedded_preview) return;
     // The stand-ins of the next and previous pictures are cheap to prepare and save the wait a step
     // otherwise has while the full picture decodes.
@@ -440,6 +459,10 @@ export class Viewer implements Controller {
     if (this.leaveShow(this.q("#panel").classList.contains("show"))) return;
     const opening = this.q("#panel").classList.toggle("show");
     if (opening && matchMedia("(max-width: 620px)").matches) this.info.close();
+  }
+  showShortcuts(): void {
+    this.leaveShow(false);
+    this.help.show();
   }
   toggleFullscreen = (): void => void chrome.toggleFullscreen();
   closeWindow = (): void => void chrome.closeWindow();
