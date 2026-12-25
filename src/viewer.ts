@@ -231,9 +231,8 @@ export class Viewer implements Controller {
       if (this.current) bump(this.current.el, step > 0 ? -1 : 1);
       return;
     }
-    this.slideshow.restart();
     this.target = next;
-    void this.show(next, step > 0 ? 1 : -1, { kind: "slide" });
+    this.slideshow.restart(this.show(next, step > 0 ? 1 : -1, { kind: "slide" }));
   }
 
   jump(where: "first" | "last"): void {
@@ -242,18 +241,16 @@ export class Viewer implements Controller {
 
   private jumpTo(index: number): void {
     if (!this.album || index === this.target) return;
-    this.slideshow.restart();
     const dir: Dir = index > this.target ? 1 : -1;
     this.target = index;
-    void this.show(index, dir, { kind: "slide" });
+    this.slideshow.restart(this.show(index, dir, { kind: "slide" }));
   }
 
-  private advance(fadeMs: number): boolean {
+  private advance(fadeMs: number): Promise<void> | null {
     const next = this.nextInShow();
-    if (next === null) return false;
+    if (next === null) return null;
     this.target = next;
-    void this.show(next, 1, { kind: "fade", ms: fadeMs });
-    return true;
+    return this.show(next, 1, { kind: "fade", ms: fadeMs });
   }
 
   private async show(index: number, dir: Dir, t: Transition): Promise<void> {
