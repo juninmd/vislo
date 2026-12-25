@@ -1,3 +1,4 @@
+use crate::natural;
 use serde::Serialize;
 use std::path::{Component, Path, PathBuf};
 
@@ -103,13 +104,15 @@ fn file_name(p: &Path) -> &str {
     p.file_name().and_then(|n| n.to_str()).unwrap_or_default()
 }
 
-/// Explorer-like natural order by file name, ignoring case. Each name is case-folded once instead of
-/// on every comparison: for a 50 000-file folder that cuts the sort from ~250 ms to ~50 ms.
+/// Explorer-like natural order by file name, ignoring case; an accent only decides between names that are
+/// otherwise the same. Each name is folded once instead of on every comparison: for a 50 000-file folder
+/// that cuts the sort from ~250 ms to ~50 ms.
 fn sort_natural(files: &mut Vec<(PathBuf, String)>) {
-    // The same per-char folding `natord::compare_ignore_case` applies, so the order is unchanged.
-    let fold = |p: &Path| file_name(p).chars().flat_map(char::to_lowercase).collect::<String>();
-    let mut keyed: Vec<_> = files.drain(..).map(|f| (fold(&f.0), f)).collect();
-    keyed.sort_by(|a, b| natord::compare(&a.0, &b.0));
+    let mut keyed: Vec<_> = files.drain(..).map(|f| (natural::letters(file_name(&f.0)), f)).collect();
+    keyed.sort_by(|a, b| {
+        natord::compare(&a.0, &b.0)
+            .then_with(|| natord::compare_ignore_case(file_name(&a.1 .0), file_name(&b.1 .0)))
+    });
     files.extend(keyed.into_iter().map(|(_, f)| f));
 }
 
@@ -368,7 +371,7 @@ mod tests {
     fn sort_natural_matches_case_insensitive_natord() {
         let names = [
             "img10.jpg", "IMG2.jpg", "img2.JPG", "Photo 7 (copy 2).png", "photo7 (copy 10).png", "a b.png",
-            "ab.png", "ÄRGER.jpg", "ärger1.jpg", "İstanbul.jpg", "istanbul.jpg", "ΣΟΦΙΑ.png", "σοφια.png",
+            "ab.png", "ΣΟΦΙΑ.png", "σοφια.png",
             "007.jpg", "7.jpg", "0.5.jpg", "x01y.jpg", "x1y.jpg", "", "Z.jpg", "z.jpg",
         ];
         let mut files: Vec<_> = names.iter().map(|n| (PathBuf::from("/d").join(n), String::new())).collect();
@@ -376,6 +379,23 @@ mod tests {
         want.sort_by(|a, b| natord::compare_ignore_case(file_name(&a.0), file_name(&b.0)));
         sort_natural(&mut files);
         assert_eq!(files, want);
+    }
+
+    #[test]
+    fn accented_names_sort_beside_their_plain_letters() {
+        let d = temp_dir("accents");
+        // "A\u{301}lbum" is how macOS writes "Álbum": the accent apart from its letter.
+        let want = [
+            "album 1.jpg", "A\u{301}lbum 2.jpg", "Álbum 10.jpg", "Bolo.jpg", "cafe.jpg", "Café.jpg", "Época.jpg",
+            "festa.jpg", "Órgão.jpg", "Zoológico.jpg",
+        ];
+        for n in want.iter().rev() {
+            std::fs::write(d.join(n), b"x").unwrap();
+        }
+        let album = open(&d.join("Bolo.jpg")).unwrap();
+        let names: Vec<_> = album.files.iter().map(|f| file_name(Path::new(f))).collect();
+        assert_eq!(names, want);
+        let _ = std::fs::remove_dir_all(&d);
     }
 
     #[test]
