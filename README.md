@@ -376,7 +376,7 @@ O app não lê variáveis de ambiente.
 
 ## Desenvolvimento
 
-Requer Node 20.19+ ou 22.12+ (o CI usa Node 22), Rust stable e os
+Requer Node 20.19+ ou 22.12+ (o CI usa Node 24), Rust stable e os
 [pré-requisitos do Tauri](https://tauri.app/start/prerequisites/) para Windows (WebView2, MSVC build tools).
 
 ```sh
