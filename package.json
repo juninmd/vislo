@@ -23,9 +23,9 @@
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2.13.1",
-    "playwright-core": "^1.66.0",
-    "typescript": "^7.0.2",
-    "vite": "^8.4.4",
+    "playwright-core": "^1.66.1",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
     "vitest": "^5.1.2"
   }
 }
