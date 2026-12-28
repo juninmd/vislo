@@ -180,17 +180,21 @@ fn high_colour_flc_files_are_refused_not_misread() {
 
 #[test]
 fn a_flood_of_black_chunks_costs_time_in_proportion_to_the_file() {
-    // 4000 x 4000 pixels and 20000 six-byte BLACK chunks: clearing the picture for each would take minutes.
-    let black = [6u8, 0, 0, 0, 13, 0];
-    let chunks = 20_000u16;
-    let frame = [&(16 + 6 * u32::from(chunks)).to_le_bytes()[..], &[0xFA, 0xF1], &chunks.to_le_bytes(), &[0; 8], &black.repeat(usize::from(chunks))].concat();
-    let mut f = include_bytes!("test_data/fli-copy.flc")[..128].to_vec();
-    f[8..12].copy_from_slice(&[0xA0, 0x0F, 0xA0, 0x0F]);
-    f.extend(frame);
-    let started = std::time::Instant::now();
-    let img = fli::decode_bytes(&f, BIG * 64).unwrap();
-    assert_eq!((img.width(), img.height()), (4000, 4000));
-    assert!(started.elapsed().as_secs() < 5, "took {:?}", started.elapsed());
+    // 4000 x 4000 pixels. Clearing the picture for each of 20000 six-byte BLACK chunks takes about 15 times
+    // as long as decoding one of them, so the flood is timed against that, not against a clock the runner's speed moves.
+    let decode = |chunks: u16| {
+        let black = [6u8, 0, 0, 0, 13, 0].repeat(usize::from(chunks));
+        let frame = [&(16 + 6 * u32::from(chunks)).to_le_bytes()[..], &[0xFA, 0xF1], &chunks.to_le_bytes(), &[0; 8], &black].concat();
+        let mut f = include_bytes!("test_data/fli-copy.flc")[..128].to_vec();
+        f[8..12].copy_from_slice(&[0xA0, 0x0F, 0xA0, 0x0F]);
+        f.extend(frame);
+        let started = std::time::Instant::now();
+        let img = fli::decode_bytes(&f, BIG * 64).unwrap();
+        assert_eq!((img.width(), img.height()), (4000, 4000));
+        started.elapsed()
+    };
+    let (one, flood) = (decode(1), decode(20_000));
+    assert!(flood < one * 5 + std::time::Duration::from_secs(1), "one chunk took {one:?}, the flood {flood:?}");
 }
 
 #[test]
