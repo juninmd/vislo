@@ -9,6 +9,11 @@ export interface MenuItem {
 
 export type MenuEntry = MenuItem | "separator";
 
+/** Origin that keeps a box of `size` inside `limit`; a box larger than the limit sits at 0 and scrolls. */
+export function clampToViewport(pos: number, size: number, limit: number): number {
+  return Math.max(0, Math.min(pos, limit - size));
+}
+
 /** Keyboard-reachable popup menu; closes on any outside click, scroll, resize or blur. */
 export class ContextMenu {
   private readonly focusReturn = new FocusReturn();
@@ -29,9 +34,12 @@ export class ContextMenu {
     if (this.el.hidden) this.focusReturn.save();
     this.el.replaceChildren(...entries.map((entry) => this.row(entry)));
     this.el.hidden = false;
+    // Measure from the corner: at a stale offset the box shrinks to the space left and wraps taller than it will be.
+    this.el.style.left = "0px";
+    this.el.style.top = "0px";
     const { offsetWidth: width, offsetHeight: height } = this.el; // not the transformed rect: the entry animation scales it
-    this.el.style.left = `${Math.max(0, Math.min(x, innerWidth - width))}px`;
-    this.el.style.top = `${Math.max(0, Math.min(y, innerHeight - height))}px`;
+    this.el.style.left = `${clampToViewport(x, width, innerWidth)}px`;
+    this.el.style.top = `${clampToViewport(y, height, innerHeight)}px`;
     this.buttons().find((b) => !b.disabled)?.focus();
   }
 
