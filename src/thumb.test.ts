@@ -1,7 +1,38 @@
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@tauri-apps/api/core", () => ({ convertFileSrc: (name: string) => `vislo://localhost/${name}`, invoke: vi.fn() }));
-import { fallbackSrc, firstSrc, ThumbQueue } from "./thumb";
+import { fallbackSrc, firstSrc, loadThumb, ThumbQueue } from "./thumb";
+
+class FakeClassList {
+  private names = new Set<string>();
+  add(...names: string[]) {
+    for (const name of names) this.names.add(name);
+  }
+  remove(...names: string[]) {
+    for (const name of names) this.names.delete(name);
+  }
+  contains(name: string) {
+    return this.names.has(name);
+  }
+}
+
+class FakeImage {
+  readonly classList = new FakeClassList();
+  readonly history: string[] = [];
+  onload: (() => void) | null = null;
+  onerror: (() => void) | null = null;
+  private current = "";
+  get src() {
+    return this.current;
+  }
+  set src(value: string) {
+    this.current = value;
+    this.history.push(value);
+  }
+  asImage() {
+    return this as unknown as HTMLImageElement;
+  }
+}
 
 describe("thumbnail sources", () => {
   it("skips the thumbnailer for native formats it cannot decode", () => {
@@ -15,6 +46,73 @@ describe("thumbnail sources", () => {
     expect(fallbackSrc("C:/a.jpg")).toContain("/o?");
     // A RAW, PSD or HEIC that failed the thumbnailer fails the converter too: no doomed full-size decode.
     for (const f of ["C:/a.cr2", "C:/a.psd", "C:/a.heic", "C:/a.tif"]) expect(fallbackSrc(f)).toBeNull();
+  });
+});
+
+describe("loadThumb", () => {
+  it("retries a failed thumbnail once with a cache-busting marker before falling back", () => {
+    const img = new FakeImage();
+    const settled = vi.fn();
+    loadThumb(img.asImage(), "C:/a.jpg", 192, settled);
+    const first = img.src;
+    expect(first).toContain("/t?");
+
+    img.onerror?.();
+    expect(img.history).toHaveLength(2);
+    expect(img.src).toBe(`${first}&retry=1`);
+    expect(img.src).toContain("/t?");
+    expect(settled).not.toHaveBeenCalled();
+    expect(img.classList.contains("broken")).toBe(false);
+
+    img.onerror?.();
+    expect(img.src).toContain("/o?");
+    expect(img.history).toHaveLength(3);
+    expect(settled).not.toHaveBeenCalled();
+
+    img.onerror?.();
+    expect(img.classList.contains("broken")).toBe(true);
+    expect(img.classList.contains("loaded")).toBe(false);
+    expect(settled).toHaveBeenCalledTimes(1);
+    expect(img.history).toHaveLength(3);
+  });
+
+  it("marks a native thumbnail loaded after its retry succeeds", () => {
+    const img = new FakeImage();
+    const settled = vi.fn();
+    loadThumb(img.asImage(), "C:/a.jpg", 192, settled);
+    img.onerror?.();
+    img.onload?.();
+    expect(img.classList.contains("loaded")).toBe(true);
+    expect(img.classList.contains("broken")).toBe(false);
+    expect(settled).toHaveBeenCalledTimes(1);
+  });
+
+  it("retries a non-native thumbnail once and marks it broken without requesting the original", () => {
+    const img = new FakeImage();
+    const settled = vi.fn();
+    loadThumb(img.asImage(), "C:/a.cr2", 192, settled);
+    const first = img.src;
+    img.onerror?.();
+    expect(img.src).toBe(`${first}&retry=1`);
+    img.onerror?.();
+    expect(img.classList.contains("broken")).toBe(true);
+    expect(settled).toHaveBeenCalledTimes(1);
+    expect(img.history).toHaveLength(2);
+    expect(img.history.every((src) => src.includes("/t?"))).toBe(true);
+  });
+
+  it("does not retry page-copy formats that already load the original", () => {
+    for (const path of ["C:/a.avif", "C:/a.svg"]) {
+      const img = new FakeImage();
+      const settled = vi.fn();
+      loadThumb(img.asImage(), path, 192, settled);
+      expect(img.src).toContain("/o?");
+      img.onerror?.();
+      expect(img.classList.contains("broken")).toBe(true);
+      expect(settled).toHaveBeenCalledTimes(1);
+      expect(img.history).toHaveLength(1);
+      expect(img.history[0]).toContain("/o?");
+    }
   });
 });
 

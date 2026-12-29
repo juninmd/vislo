@@ -154,6 +154,7 @@ export class Gallery {
         this.loadedAt.set(i, bucket);
         loadThumb(img, files[i], bucket, () => {
           release();
+          if (img.classList.contains("broken") && this.loadedAt.get(i) === bucket) this.loadedAt.delete(i);
           if (bucket !== this.bucket && this.built === files) {
             this.seen.unobserve(e.target); // resized while loading: a fresh entry asks again if it is still on screen
             this.seen.observe(e.target);

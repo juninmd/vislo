@@ -1,9 +1,10 @@
 import { type Lane, lane2d, lane3d, PITCH, visibleRadius } from "./filmstrip-geometry";
 import { WheelAccumulator } from "./nav";
-import { loadThumb } from "./thumb";
+import { loadThumb, ThumbQueue } from "./thumb";
 
 const TAU_MS = 110; // smoothing time constant of the continuous position
 const THUMB_PX = 192;
+const IN_FLIGHT = 6; // leaves backend workers headroom for the main view's full-size and preview requests
 
 export interface StripEvents {
   select(index: number): void;
@@ -25,6 +26,8 @@ interface Painted {
 export class Filmstrip {
   private files: string[] = [];
   private cells = new Map<number, HTMLButtonElement>();
+  private keys = new Map<number, object>();
+  private readonly queue = new ThumbQueue<object>(IN_FLIGHT);
   private painted = new WeakMap<HTMLButtonElement, Painted>();
   private pos = 0;
   private target = 0;
@@ -74,6 +77,8 @@ export class Filmstrip {
     this.stop();
     for (const c of this.cells.values()) c.remove();
     this.cells.clear();
+    this.keys.clear();
+    this.queue.clear();
     this.pos = this.target = active;
     this.render();
   }
@@ -122,7 +127,10 @@ export class Filmstrip {
       img.decoding = "async";
       img.draggable = false;
       img.alt = "";
-      loadThumb(img, path, THUMB_PX);
+      // A fresh key per created cell lets a recreated cell wait behind an old request still running for this index.
+      const key = {};
+      this.keys.set(i, key);
+      this.queue.want(key, (release) => loadThumb(img, path, THUMB_PX, release));
       cell.append(img);
       this.root.append(cell);
       this.cells.set(i, cell);
@@ -138,6 +146,9 @@ export class Filmstrip {
     const hi = Math.min(this.files.length - 1, Math.ceil(this.pos) + radius);
     for (const [i, cell] of this.cells) {
       if (i < lo || i > hi) {
+        const key = this.keys.get(i);
+        if (key) this.queue.drop(key);
+        this.keys.delete(i);
         cell.remove();
         this.cells.delete(i);
       }
