@@ -144,6 +144,7 @@ export class Filmstrip {
     const radius = visibleRadius(width, this.lane);
     const lo = Math.max(0, Math.floor(this.pos) - radius);
     const hi = Math.min(this.files.length - 1, Math.ceil(this.pos) + radius);
+    // Cells leaving the strip drop their queued thumbnail; the queue still bounds the ones in flight.
     for (const [i, cell] of this.cells) {
       if (i < lo || i > hi) {
         const key = this.keys.get(i);

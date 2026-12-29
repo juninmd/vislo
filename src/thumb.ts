@@ -16,11 +16,12 @@ export const fallbackSrc = (path: string): string | null => (isNative(path) ? sr
 export function loadThumb(img: HTMLImageElement, path: string, size: number, settled?: () => void): void {
   img.classList.remove("broken"); // `.loaded` stays: a resized cell keeps its old picture until the new one is in
   const first = firstSrc(path, size);
-  // A shed thumbnail request is cheap to retry; only page-copy formats start at /o and must not be retried as /t.
-  const retry = isPageCopy(path) ? null : `${first}${first.includes("?") ? "&" : "?"}retry=1`;
+  const sources = [first];
+  // A shed thumbnail request is cheap to retry; page-copy formats already load the original first.
+  if (!isPageCopy(path)) sources.push(`${first}${first.includes("?") ? "&" : "?"}retry=1`);
   const fallback = fallbackSrc(path);
-  let retried = false;
-  let fellBack = false;
+  if (fallback && fallback !== first) sources.push(fallback);
+  let next = 0;
   let done = false;
   const settle = (broken: boolean) => {
     if (done) return;
@@ -30,14 +31,9 @@ export function loadThumb(img: HTMLImageElement, path: string, size: number, set
   };
   img.onload = () => settle(false);
   img.onerror = () => {
-    if (retry && !retried) {
-      retried = true;
-      img.src = retry;
-      return;
-    }
-    if (fallback && fallback !== first && !fellBack) {
-      fellBack = true;
-      img.src = fallback;
+    next++;
+    if (next < sources.length) {
+      img.src = sources[next]!;
       return;
     }
     settle(true);
