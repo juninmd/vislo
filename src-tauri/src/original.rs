@@ -86,6 +86,8 @@ pub fn respond(
     max: u64,
     origin: Option<&str>,
 ) -> Response<Cow<'static, [u8]>> {
+    // respond_unscoped caps the file at `max` first and clamps every Range through span(), so a
+    // client cannot make it read more than the file (or the ceiling) into memory.
     with_origin(respond_unscoped(file, range, max), origin)
 }
 
@@ -204,6 +206,21 @@ mod tests {
         let file = sample("gone", b"x");
         let gone = file.with_file_name("gone.png");
         assert_eq!(respond(&gone, None, MAX_BYTES, None).status(), StatusCode::NOT_FOUND);
+        let _ = std::fs::remove_dir_all(file.parent().unwrap());
+    }
+
+    #[test]
+    fn ranges_stay_inside_the_file_and_the_size_cap() {
+        let file = sample("bounded-range", &[7u8; 1024]);
+        let capped = respond(&file, Some("bytes=0-9"), 1023, None);
+        assert_eq!(capped.status(), StatusCode::PAYLOAD_TOO_LARGE);
+        let huge_end = respond(&file, Some("bytes=0-18446744073709551615"), MAX_BYTES, None);
+        assert_eq!(huge_end.status(), StatusCode::PARTIAL_CONTENT);
+        assert_eq!(huge_end.headers()["Content-Range"], "bytes 0-1023/1024");
+        assert_eq!(huge_end.body().len(), 1024);
+        let clipped = respond(&file, Some("bytes=1020-99999"), MAX_BYTES, None);
+        assert_eq!(clipped.status(), StatusCode::PARTIAL_CONTENT);
+        assert_eq!(clipped.body().as_ref(), &[7u8; 4]);
         let _ = std::fs::remove_dir_all(file.parent().unwrap());
     }
 

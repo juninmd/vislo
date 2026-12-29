@@ -312,14 +312,15 @@ pub fn run() {
             };
             let worker = Arc::clone(&svc);
             let range = request.headers().get("range").and_then(|v| v.to_str().ok()).map(str::to_owned);
-            let origin = request.headers().get("origin").and_then(|v| v.to_str().ok()).map(str::to_owned);
+            let request_origin = request.headers().get("origin").and_then(|v| v.to_str().ok()).map(str::to_owned);
             svc.pool.spawn(move |shed| {
                 let reply = if shed {
                     scheme::shed()
                 } else {
                     // A decoder panic becomes a 500; a dropped responder would leave the request pending.
                     std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                        scheme::serve(&worker, route, range.as_deref(), origin.as_deref())
+                        // Forward the request Origin so /o can echo it for canvas-based copy of AVIF/SVG.
+                        scheme::serve(&worker, route, range.as_deref(), request_origin.as_deref())
                     }))
                     .unwrap_or_else(|_| scheme::failed())
                 };
