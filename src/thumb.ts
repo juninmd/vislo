@@ -15,19 +15,28 @@ export const fallbackSrc = (path: string): string | null => (isNative(path) ? sr
  */
 export function loadThumb(img: HTMLImageElement, path: string, size: number, settled?: () => void): void {
   img.classList.remove("broken"); // `.loaded` stays: a resized cell keeps its old picture until the new one is in
-  let first = firstSrc(path, size);
-  img.onload = () => {
-    img.classList.add("loaded");
+  const first = firstSrc(path, size);
+  const sources = [first];
+  // A shed thumbnail request is cheap to retry; page-copy formats already load the original first.
+  if (!isPageCopy(path)) sources.push(`${first}${first.includes("?") ? "&" : "?"}retry=1`);
+  const fallback = fallbackSrc(path);
+  if (fallback && fallback !== first) sources.push(fallback);
+  let next = 0;
+  let done = false;
+  const settle = (broken: boolean) => {
+    if (done) return;
+    done = true;
+    img.classList.add(broken ? "broken" : "loaded");
     settled?.();
   };
+  img.onload = () => settle(false);
   img.onerror = () => {
-    const next = fallbackSrc(path);
-    if (next && next !== first) {
-      img.src = first = next;
+    next++;
+    if (next < sources.length) {
+      img.src = sources[next]!;
       return;
     }
-    img.classList.add("broken");
-    settled?.();
+    settle(true);
   };
   img.src = first;
 }
