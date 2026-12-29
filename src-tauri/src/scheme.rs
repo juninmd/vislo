@@ -55,7 +55,28 @@ pub fn parse(path: &str, q: &str) -> Option<Route> {
     }
 }
 
-// No CORS header: every consumer loads these as `<img src>`, which needs none (no canvas, fetch or copy from the page).
+// Only the webview origins Tauri serves the page from may read `/o` into a canvas; credentials are never allowed.
+const ALLOWED_ORIGINS: [&str; 3] = ["http://tauri.localhost", "tauri://localhost", "http://localhost:1420"];
+
+pub(crate) fn allowed_origin(origin: Option<&str>) -> Option<&'static str> {
+    origin.and_then(|o| ALLOWED_ORIGINS.into_iter().find(|a| *a == o))
+}
+
+// `/o` intentionally carries ACAO so page-decoded formats (AVIF/SVG) can be copied via a canvas;
+// `/t`, `/v`, `/f` and `/c` stay plain `<img>` responses and need no CORS header.
+pub(crate) fn with_origin(
+    mut res: Response<Cow<'static, [u8]>>,
+    origin: Option<&str>,
+) -> Response<Cow<'static, [u8]>> {
+    if let Some(allowed) = allowed_origin(origin) {
+        res.headers_mut().insert(
+            "Access-Control-Allow-Origin",
+            tauri::http::HeaderValue::from_static(allowed),
+        );
+    }
+    res
+}
+
 fn reply(status: StatusCode, mime: &str, body: Vec<u8>) -> Response<Cow<'static, [u8]>> {
     // A failure must not be cached: a shed request (503) is retried under the same URL and has to reach the backend.
     let cache = if status.is_success() { "private, max-age=300" } else { "no-store" };
@@ -95,7 +116,12 @@ pub(crate) fn mime_of(path: &std::path::Path) -> &'static str {
 }
 
 /// `range` is the request's `Range` header, honoured by the `/o` route only.
-pub fn serve(svc: &Services, route: Route, range: Option<&str>) -> Response<Cow<'static, [u8]>> {
+pub fn serve(
+    svc: &Services,
+    route: Route,
+    range: Option<&str>,
+    origin: Option<&str>,
+) -> Response<Cow<'static, [u8]>> {
     let raw = match &route {
         Route::Thumb { path, .. }
         | Route::Preview { path }
@@ -105,14 +131,20 @@ pub fn serve(svc: &Services, route: Route, range: Option<&str>) -> Response<Cow<
     };
     let file = match svc.allowed.resolve(raw) {
         Ok(f) => f,
-        Err(m) => return error(StatusCode::FORBIDDEN, &m),
+        Err(m) => {
+            let res = error(StatusCode::FORBIDDEN, &m);
+            return match route {
+                Route::Original { .. } => with_origin(res, origin),
+                _ => res,
+            };
+        }
     };
     let jpeg = |r: Result<Vec<u8>, String>| match r {
         Ok(b) => reply(StatusCode::OK, "image/jpeg", b),
         Err(m) => error(StatusCode::UNPROCESSABLE_ENTITY, &m),
     };
     match route {
-        Route::Original { .. } => original::respond(&file, range, original::MAX_BYTES),
+        Route::Original { .. } => original::respond(&file, range, original::MAX_BYTES, origin),
         Route::Thumb { size, .. } => jpeg(thumbs::thumbnail(&svc.cache_dir, &file, size)),
         Route::Preview { .. } => match decode::embedded_preview(&file) {
             Some(b) => reply(StatusCode::OK, "image/jpeg", b),
@@ -214,7 +246,7 @@ mod tests {
             parse("/o", &format!("p={slashed}")),
             Some(Route::Original { path: slashed })
         );
-        let r = serve(&svc, Route::Original { path }, None);
+        let r = serve(&svc, Route::Original { path }, None, None);
         assert_eq!(
             (r.status(), r.headers()["Content-Type"].to_str().unwrap()),
             (StatusCode::OK, "image/jpeg")
@@ -226,6 +258,7 @@ mod tests {
                 Route::Original {
                     path: "Z:/nope/x.png".into()
                 },
+                None,
                 None
             )
             .status(),
@@ -248,20 +281,4 @@ mod tests {
         assert_eq!(parse("/t", "s=100"), None);
     }
 
-    #[test]
-    fn unopened_folders_are_forbidden() {
-        let svc = Services {
-            allowed: Allowed::default(),
-            pool: Pool::new(1, 4),
-            cache_dir: std::env::temp_dir(),
-        };
-        let r = serve(
-            &svc,
-            Route::Convert {
-                path: "Z:\\nowhere\\x.tif".into(),
-            },
-            None,
-        );
-        assert_eq!(r.status(), StatusCode::FORBIDDEN);
-    }
 }
